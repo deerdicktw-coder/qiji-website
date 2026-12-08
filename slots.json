@@ -1,20 +1,11 @@
 {
   "active": true,
-  "syncedAt": "2026-12-08T14:35:36+08:00",
+  "syncedAt": "2026-12-08T15:05:30+08:00",
   "shopId": "14791",
   "operatorName": "紫淇（凱莉）",
   "serviceMinutes": 120,
-  "totalAvailableDates": 21,
+  "totalAvailableDates": 20,
   "dates": [
-    {
-      "date": "2026-12-09",
-      "displayDate": "12/9",
-      "dayOfWeek": "週三",
-      "weekday": 2,
-      "slots": [
-        "15:00"
-      ]
-    },
     {
       "date": "2026-12-10",
       "displayDate": "12/10",
@@ -434,7 +425,8 @@
         "13:00",
         "13:30",
         "14:00",
-        "14:30"
+        "14:30",
+        "15:00"
       ]
     }
   ]

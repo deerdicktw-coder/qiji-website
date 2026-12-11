@@ -1,6 +1,6 @@
 {
   "active": false,
-  "syncedAt": "2026-12-10T10:53:47+00:00",
+  "syncedAt": "2026-12-11T03:57:22+00:00",
   "source": "freetime",
   "sourceUrl": "https://myfreetime.io/shop/qijiskin",
   "topBanner": {
@@ -16,21 +16,21 @@
   },
   "priceList": [
     {
-      "id": "44583",
-      "url": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OqWuepSdHdbfR2Neuuo",
-      "previewUrl": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OqWuepSdHdbfR2Neuuo_p.jpg",
+      "id": "54429",
+      "url": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-P8XFf3msG6G0aTpVH7g",
+      "previewUrl": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-P8XFf3msG6G0aTpVH7g_p.jpg",
       "displayOrder": 1
-    },
-    {
-      "id": "44319",
-      "url": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-Opx5iz5B3mRIaUNH1ho",
-      "previewUrl": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-Opx5iz5B3mRIaUNH1ho_p.jpg",
-      "displayOrder": 2
     },
     {
       "id": "33692",
       "url": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OYGoY5rIpzWRpc2jvCH",
       "previewUrl": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OYGoY5rIpzWRpc2jvCH_p.jpg",
+      "displayOrder": 2
+    },
+    {
+      "id": "44583",
+      "url": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OqWuepSdHdbfR2Neuuo",
+      "previewUrl": "https://storage.googleapis.com/myfreetime.io/sellers/15288/shops/14791/images/-OqWuepSdHdbfR2Neuuo_p.jpg",
       "displayOrder": 3
     },
     {

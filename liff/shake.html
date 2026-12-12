@@ -293,9 +293,10 @@ async function loadConfig(){
     if (!cfg) cfg = await fetchJSON(CONFIG_FILE);
     SETTINGS = { ...DEFAULT_SETTINGS, ...(cfg.settings || {}) };
     // 線上設定已附上 odds（百分比）；備用設定檔只有權重，這裡換算
-    const live = (cfg.prizes || []).filter(p => p.enabled !== false && (p.odds > 0 || Number(p.weight) > 0));
+    // 線上設定已由伺服器過濾掉停用／機率 0 的獎項（關閉公開機率時不帶機率）；備用設定檔則用權重判斷
+    const live = (cfg.prizes || []).filter(p => p.enabled !== false && (p.odds > 0 || Number(p.weight) > 0 || (p.odds === undefined && p.weight === undefined)));
     const total = live.reduce((t, p) => t + (Number(p.weight) || 0), 0);
-    PUBLIC_PRIZES = live.map(p => ({ ...p, odds: p.odds ?? (total ? Math.round(Number(p.weight) / total * 1000) / 10 : null) }));
+    PUBLIC_PRIZES = live.map(p => ({ ...p, odds: p.odds ?? (total && p.weight ? Math.round(Number(p.weight) / total * 1000) / 10 : null) }));
   }catch(e){
     console.warn("讀取設定失敗，改用預設值：", e);
   }

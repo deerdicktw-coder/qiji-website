@@ -75,7 +75,7 @@
 <body>
   <div class="brand">QIJI SKIN · 淇肌淨膚</div>
   <h1 id="title">搖一搖抽好禮</h1>
-  <p class="sub" id="sub">每天一次機會，搖動手機抽專屬優惠</p>
+  <p class="sub" id="sub">活動期間每人一次機會，搖動手機抽專屬優惠</p>
 
   <div class="stage">
     <div class="box idle" id="box">🎁</div>
@@ -114,7 +114,8 @@ const CONFIG_FILE = "shake-config.json";
 
 const DEFAULT_SETTINGS = {
   title: "搖一搖抽好禮",                      // 頁面標題
-  sub: "每天一次機會，搖動手機抽專屬優惠",      // 標題下方說明
+  sub: "活動期間每人一次機會，搖動手機抽專屬優惠",  // 標題下方說明
+  limit: "once",                              // 抽獎次數：once = 活動期間限一次；daily = 每天一次
   start: "",                                  // 活動開始日（YYYY-MM-DD，空白 = 不限）
   end: "",                                    // 活動結束日（當天仍可抽，空白 = 不限）
   foot: "優惠以門市公告為準",                  // 頁面底部備註
@@ -232,14 +233,24 @@ async function loadConfig(){
   ENERGY_PER_PEAK = 100 / Math.max(1, Number(SETTINGS.shakes) || DEFAULT_SETTINGS.shakes) + 2;  // +2 抵銷搖動間的衰減
 }
 
-/* ---------- 每日一次（原型用 localStorage，正式版改後端依 userId 記錄） ---------- */
-function loadToday(){
-  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); return s && s.date === TODAY ? s : null; }catch{ return null; }
+/* ---------- 抽獎次數限制（原型用 localStorage，正式版改後端依 userId 記錄） ---------- */
+const isDaily = () => SETTINGS.limit === "daily";
+// 同一期活動的識別：開始日～結束日。管理員改了活動日期就算新的一期，客人可以再抽
+const campaignKey = () => `${parseDate(SETTINGS.start) || "-"}~${parseDate(SETTINGS.end) || "-"}`;
+
+// 回傳仍有效的抽獎紀錄（代表這次不能再抽），沒有則回傳 null
+function loadRecord(){
+  try{
+    const s = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (!s || !s.prize) return null;
+    if (isDaily()) return s.date === TODAY && s.campaign === campaignKey() ? s : null;
+    return s.campaign === campaignKey() ? s : null;
+  }catch{ return null; }
 }
-// 連同獎項內容與期限一起存，之後改試算表也不會影響已抽到的結果
-function saveToday(prize, code, deadline){
+// 連同獎項內容與期限一起存，之後改設定也不會影響已抽到的結果
+function saveRecord(prize, code, deadline){
   const { id, emoji, title, desc } = prize;
-  localStorage.setItem(STORE_KEY, JSON.stringify({ date:TODAY, code, deadline, prize:{ id, emoji, title, desc } }));
+  localStorage.setItem(STORE_KEY, JSON.stringify({ date:TODAY, campaign:campaignKey(), code, deadline, prize:{ id, emoji, title, desc } }));
 }
 
 /* ---------- 搖晃偵測 ---------- */
@@ -335,7 +346,7 @@ function reveal(){
   stopListening();
   if (navigator.vibrate) navigator.vibrate([80,40,160]);
   const prize = drawPrize(), code = makeCode(prize), deadline = deadlineFor(prize);
-  saveToday(prize, code, deadline);
+  saveRecord(prize, code, deadline);
   showResult(prize, code, deadline, true);
 }
 
@@ -345,7 +356,8 @@ function showResult(prize, code, deadline, celebrate){
   $("meter").classList.remove("on");
   $("startBtn").hidden = true;
   $("tapBtn").hidden = true;
-  $("sub").textContent = celebrate ? "太幸運了！" : "今天已經抽過囉，明天再來搖一次";
+  $("sub").textContent = celebrate ? "太幸運了！"
+    : isDaily() ? "今天已經抽過囉，明天再來搖一次" : "您已經參加過本次活動囉，以下是您抽到的獎項";
   $("rEmoji").textContent = prize.emoji;
   $("rTitle").textContent = prize.title;
   $("rDesc").textContent = prize.desc;
@@ -403,8 +415,8 @@ Promise.all([initLiff(), loadConfig()]).then(() => {
   $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;
   if (SETTINGS.foot && !$("foot").textContent.startsWith("LIFF")) $("foot").textContent = (LIFF_ID ? "" : "示範模式 · ") + SETTINGS.foot;
 
-  const today = loadToday();
-  if (today && today.prize){ showResult(today.prize, today.code, today.deadline || "", false); return; }
+  const record = loadRecord();
+  if (record){ showResult(record.prize, record.code, record.deadline || "", false); return; }
 
   // 活動期間檢查
   const start = parseDate(SETTINGS.start), end = parseDate(SETTINGS.end);

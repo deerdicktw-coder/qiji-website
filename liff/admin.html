@@ -435,11 +435,30 @@ function getToken(){
   if (DEV) return "token-" + DEV;
   return liff.getIDToken();
 }
+// LINE 的 ID token 只有效 1 小時；在一般瀏覽器裡 LIFF 會一直沿用舊的，必須先登出再登入才拿得到新的
+const RELOGIN_KEY = "qiji-relogin-at";
+function tokenExpired(){
+  const d = liff.getDecodedIDToken();
+  return !d || d.exp * 1000 < Date.now() + 60_000;
+}
+function freshLogin(redirectUri){
+  if (liff.isInClient()) return location.reload();          // LINE App 內重開頁面就會拿到新的
+  if (liff.isLoggedIn()) liff.logout();
+  liff.login({ redirectUri });
+}
+// 自動重新登入，但 30 秒內不重複，避免出問題時無限跳轉
+function autoRelogin(redirectUri){
+  const last = Number(sessionStorage.getItem(RELOGIN_KEY) || 0);
+  if (Date.now() - last < 30_000) return false;
+  sessionStorage.setItem(RELOGIN_KEY, String(Date.now()));
+  freshLogin(redirectUri);
+  return true;
+}
 function relogin(){
   // 重新登入會離開頁面，先把尚未儲存的內容暫存起來，回來後自動還原
   if (dirty) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
   if (DEV) return location.reload();
-  liff.login({ redirectUri: location.href.split("#")[0] });
+  freshLogin(location.href.split("#")[0]);
 }
 async function api(method, path, body){
   const res = await fetch(API + path, {
@@ -729,11 +748,15 @@ async function boot(){
     try{ await liff.init({ liffId: ADMIN_LIFF_ID }); }
     catch(e){ gate("LINE 初始化失敗", String(e.message || e)); return; }
     if (!liff.isLoggedIn()){ gate("請先登入", "使用 LINE 帳號登入後才能編輯設定。", { btn:"用 LINE 登入", onClick: relogin }); return; }
+    if (tokenExpired() && autoRelogin(location.href.split("#")[0])) return;
   }
 
   try{ me = await api("GET", "/whoami"); }
   catch{ gate("連線失敗", "無法連到設定伺服器，請稍後重新整理。"); return; }
-  if (me.httpStatus === 401){ gate("登入已過期", "請重新登入。", { btn:"重新登入", onClick: relogin }); return; }
+  if (me.httpStatus === 401){
+    if (!DEV && autoRelogin(location.href.split("#")[0])) return;
+    gate("登入已過期", "請重新登入。", { btn:"重新登入", onClick: relogin }); return;
+  }
   if (!me.ok){ gate("發生錯誤", (me.errors || []).join("、")); return; }
   if (!me.isStaff){
     gate("沒有使用權限", `${me.name || "這個 LINE 帳號"} 還不在管理員或門市人員名單內。請把下面這組 ID 交給網站管理者加入名單：`, {

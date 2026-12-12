@@ -253,6 +253,9 @@
           <option value="scratch">🪙 刮刮樂</option>
           <option value="flip">🃏 翻牌（三選一）</option>
           <option value="wheel">🎡 大轉盤</option>
+          <option value="dandelion">🌼 吹蒲公英（用麥克風吹氣）</option>
+          <option value="candle">🎂 吹蠟燭（用麥克風吹氣，適合生日月）</option>
+          <option value="tilt">🔮 傾斜滾珍珠</option>
         </select>
       </label>
       <label class="f">活動標題<input id="s-title" maxlength="20"></label>
@@ -361,8 +364,11 @@ const GAME_SUB = {
   scratch:"活動期間每人一次機會，刮開看看你的專屬優惠",
   flip:"活動期間每人一次機會，選一張牌抽專屬優惠",
   wheel:"活動期間每人一次機會，轉動轉盤抽專屬優惠",
+  dandelion:"活動期間每人一次機會，吹散蒲公英抽專屬優惠",
+  candle:"活動期間每人一次機會，吹熄蠟燭抽專屬優惠",
+  tilt:"活動期間每人一次機會，把珍珠滾進洞裡抽專屬優惠",
 };
-const GAME_TITLE = { shake:"搖一搖抽好禮", scratch:"刮刮樂抽好禮", flip:"翻牌抽好禮", wheel:"幸運大轉盤" };
+const GAME_TITLE = { shake:"搖一搖抽好禮", scratch:"刮刮樂抽好禮", flip:"翻牌抽好禮", wheel:"幸運大轉盤", dandelion:"吹蒲公英抽好禮", candle:"生日吹蠟燭", tilt:"幸運滾珍珠" };
 function syncGameUI(){ $("shakeFeel").hidden = $("s-game").value !== "shake"; }
 function fillSettings(s){
   for (const k of S_KEYS){

@@ -70,6 +70,15 @@
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
   .debug{position:fixed; top:6px; left:6px; font:11px/1.4 ui-monospace,Consolas,monospace; background:rgba(0,0,0,.7); color:#9f9; padding:6px 8px; border-radius:6px; white-space:pre; z-index:9}
+  .odds{width:100%; max-width:340px; margin-top:18px; background:var(--paper); border-radius:14px; padding:4px 16px; box-shadow:0 2px 10px rgba(189,104,117,.08); font-size:14px}
+  .odds summary{cursor:pointer; padding:10px 0; color:var(--rose-deep); font-weight:600; list-style:none; text-align:center}
+  .odds summary::-webkit-details-marker{display:none}
+  .odds summary::after{content:" ▾"} .odds[open] summary::after{content:" ▴"}
+  .odds ul{list-style:none; margin:0 0 10px; padding:0}
+  .odds li{display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--hairline)}
+  .odds li b{font-variant-numeric:tabular-nums; color:var(--ink)}
+  .odds li small{display:block; color:var(--muted); font-size:12px}
+  .odds .note{font-size:12px; color:var(--muted); text-align:center; margin:0 0 10px}
   .foot{font-size:12px; color:var(--muted); text-align:center; line-height:1.6; margin-top:12px}
 </style>
 </head>
@@ -95,6 +104,12 @@
       <button class="btn ghost" id="closeBtn">關閉</button>
     </div>
   </div>
+
+  <details class="odds" id="odds" hidden>
+    <summary>獎項與機率</summary>
+    <ul id="oddsList"></ul>
+    <p class="note">機率由系統公平計算，每次抽獎各自獨立</p>
+  </details>
 
   <p class="foot" id="foot">優惠以門市公告為準</p>
   <div class="toast" id="toast"></div>
@@ -123,6 +138,7 @@ const DEFAULT_SETTINGS = {
   threshold: 22,                              // 搖晃靈敏度門檻（越小越容易觸發）
 };
 let SETTINGS = { ...DEFAULT_SETTINGS };
+let PUBLIC_PRIZES = [];
 
 let SHAKE_THRESHOLD = 22;            // 每次「有效甩動」門檻（m/s²，三軸變化量總和）
 let ENERGY_PER_PEAK = 18;            // 每次有效甩動增加的能量（%），滿 100 開獎
@@ -162,6 +178,8 @@ async function initLiff(){
 }
 const isLoggedIn = () => IS_LOCAL || (liffReady && liff.isLoggedIn());
 const getToken = () => IS_LOCAL ? "token-" + (params.get("as") || "guest") : liff.getIDToken();
+// 好友限定時，Worker 用 access token 向 LINE 確認是否為官方帳號好友
+const getAccessToken = () => IS_LOCAL ? "at-" + (params.get("as") || "guest") : (liff.getAccessToken() || "");
 function login(){
   if (IS_LOCAL) return location.reload();
   const url = new URL(location.href); url.searchParams.delete("reset");
@@ -172,7 +190,7 @@ function login(){
 async function api(method, path, ms = 10000){
   const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
   try{
-    const res = await fetch(API + path, { method, headers: { "Authorization": "Bearer " + getToken() }, signal: ctrl.signal, cache: "no-store" });
+    const res = await fetch(API + path, { method, headers: { "Authorization": "Bearer " + getToken(), "X-Line-Access-Token": getAccessToken() }, signal: ctrl.signal, cache: "no-store" });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401){ login(); throw new Error("登入已過期，正在重新登入…"); }
     if (!res.ok || !data.ok) throw new Error((data.errors && data.errors[0]) || "伺服器忙碌中，請稍後再試");
@@ -210,6 +228,10 @@ async function loadConfig(){
     catch(e){ console.warn("讀取線上設定失敗，改讀備用設定檔：", e); }
     if (!cfg) cfg = await fetchJSON(CONFIG_FILE);
     SETTINGS = { ...DEFAULT_SETTINGS, ...(cfg.settings || {}) };
+    // 線上設定已附上 odds（百分比）；備用設定檔只有權重，這裡換算
+    const live = (cfg.prizes || []).filter(p => p.enabled !== false && (p.odds > 0 || Number(p.weight) > 0));
+    const total = live.reduce((t, p) => t + (Number(p.weight) || 0), 0);
+    PUBLIC_PRIZES = live.map(p => ({ ...p, odds: p.odds ?? (total ? Math.round(Number(p.weight) / total * 1000) / 10 : null) }));
   }catch(e){
     console.warn("讀取設定失敗，改用預設值：", e);
   }
@@ -304,6 +326,7 @@ async function reveal(){
   $("sub").textContent = "開獎中…";
   try{
     const r = await api("POST", "/draw");
+    if (r.needFriend){ friendGate(r.oaId); return; }
     if (r.record){
       if (!r.already && navigator.vibrate) navigator.vibrate([80,40,160]);
       showResult(r.record, !r.already);
@@ -368,6 +391,39 @@ async function sendToChat(){
   }
 }
 
+/* ---------- 好友限定 ---------- */
+function friendGate(oaId){
+  done = false;
+  $("result").classList.remove("on");
+  $("box").style.display = "";
+  closed("這個活動限官方帳號好友參加，加入好友後就能抽獎 💕", "加入好友", () => {
+    const url = "https://line.me/R/ti/p/" + encodeURIComponent(oaId || SETTINGS.oaId || "");
+    if (liffReady && liff.isInClient()) liff.openWindow({ url, external: false }); else window.open(url, "_blank");
+  });
+  $("tapBtn").hidden = false;
+  $("tapBtn").classList.add("ghost");
+  $("tapBtn").textContent = "我已經加入好友了，重新檢查";
+  $("tapBtn").onclick = () => location.reload();
+}
+
+/* ---------- 獎項與機率 ---------- */
+function renderOdds(){
+  const list = PUBLIC_PRIZES.filter(p => p.odds != null);
+  if (SETTINGS.showOdds === false || !list.length) return;
+  $("oddsList").replaceChildren(...list.map(p => {
+    const li = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = `${p.emoji || "🎁"} ${p.title}`;
+    const v = String(p.validity || "");
+    if (v){ const sm = document.createElement("small"); sm.textContent = /^\d+$/.test(v) ? `抽中後 ${v} 天內使用` : `${v.replace(/-/g, "/")} 前使用`; name.append(sm); }
+    const odds = document.createElement("b");
+    odds.textContent = p.odds + "%";
+    li.append(name, odds);
+    return li;
+  }));
+  $("odds").hidden = false;
+}
+
 /* ---------- 畫面狀態 ---------- */
 function closed(msg, btn, onClick){
   $("sub").textContent = msg;
@@ -382,7 +438,7 @@ function closed(msg, btn, onClick){
 }
 
 /* ---------- 綁定 ---------- */
-$("tapBtn").addEventListener("click", reveal);
+$("tapBtn").onclick = reveal;
 $("sendBtn").addEventListener("click", sendToChat);
 $("closeBtn").addEventListener("click", () => { if (liffReady && liff.isInClient()) liff.closeWindow(); else $("result").classList.remove("on"); });
 
@@ -401,6 +457,8 @@ async function boot(){
   const end = parseDate(SETTINGS.end);
   $("foot").textContent = (end ? `活動期間至 ${fmtDate(end)} · ` : "") + (SETTINGS.foot || "");
 
+  renderOdds();
+
   if (!isLoggedIn()){ closed("請先用 LINE 登入，才能參加抽獎", "用 LINE 登入", login); return; }
 
   // 管理員測試：?reset=1 會清掉自己這一期的紀錄
@@ -416,6 +474,7 @@ async function boot(){
   if (status.record){ showResult(status.record, false); return; }
   if (status.state === "notStarted"){ closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！"); return; }
   if (status.state === "ended"){ closed("活動已結束，感謝您的參與 💕"); return; }
+  if (status.needFriend){ friendGate(status.oaId); return; }
 
   $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;
   $("startBtn").disabled = false;

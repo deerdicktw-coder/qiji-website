@@ -110,6 +110,11 @@
   .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(179,38,30,.35)}
   .btn.danger:hover{background:#fdecea}
   .rtools .spacer{flex:1}
+  .plans{border:2px solid var(--rose-soft)}
+  .plans h2{margin-bottom:10px}
+  .plans select{min-width:220px; font-weight:600}
+  .pill.live{background:#e3f4ea; color:var(--ok); font-weight:600}
+  .pill.off{background:#eee; color:#666}
   .rowdel{appearance:none; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; padding:4px 8px; border-radius:8px; white-space:nowrap}
   .rowdel:hover{color:var(--danger); background:#fdecea}
   .rowdel:disabled{opacity:.4; cursor:default}
@@ -221,6 +226,21 @@
   </div>
 
   <div id="tab-settings" hidden>
+  <section class="plans">
+    <h2>活動方案</h2>
+    <div class="rtools">
+      <select id="planSel" aria-label="選擇方案"></select>
+      <span class="pill" id="planBadge"></span>
+      <button class="btn primary" id="activateBtn">啟用這個方案</button>
+      <span class="spacer"></span>
+      <button class="btn plain" id="newPlanBtn">新增方案</button>
+      <button class="btn plain" id="dupPlanBtn">複製</button>
+      <button class="btn plain" id="renamePlanBtn">重新命名</button>
+      <button class="btn danger" id="delPlanBtn">刪除</button>
+    </div>
+    <p class="hint" id="planHint" style="margin:8px 0 0"></p>
+  </section>
+
   <div class="errors" id="errors"></div>
 
   <section>
@@ -436,7 +456,7 @@ function collect(){
     updatedAt: new Date().toISOString(),
   };
 }
-function setBusy(b){ busy = b; ["saveBtn","previewBtn"].forEach(id => $(id).disabled = b); }
+function setBusy(b){ busy = b; ["saveBtn","previewBtn","activateBtn","newPlanBtn","dupPlanBtn","renamePlanBtn","delPlanBtn","planSel"].forEach(id => $(id).disabled = b); if (!b) renderPlanBar(); }
 
 /* ---------- LINE 登入與 API ---------- */
 function getToken(){
@@ -464,7 +484,7 @@ function autoRelogin(redirectUri){
 }
 function relogin(){
   // 重新登入會離開頁面，先把尚未儲存的內容暫存起來，回來後自動還原
-  if (dirty) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
+  if (dirty) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ planId: curPlanId, config: collect() }));
   if (DEV) return location.reload();
   freshLogin(location.href.split("#")[0]);
 }
@@ -482,7 +502,9 @@ async function api(method, path, body){
 async function save(){
   setBusy(true); setStatus("儲存中…"); showErrors();
   try{
-    const r = await api("PUT", "/config", collect());
+    const r = curPlanId
+      ? await api("PUT", "/plans/" + curPlanId, { config: collect() })
+      : await api("POST", "/plans", { name: readSettings().title || "方案 1", config: collect() });
     if (r.httpStatus === 401){
       setStatus("登入已過期", "err");
       if (confirm("LINE 登入已過期，要重新登入嗎？\n目前修改的內容會暫存，登入後自動帶回來。")) relogin();
@@ -490,13 +512,17 @@ async function save(){
     }
     if (!r.ok){ showErrors(r.errors); setStatus("儲存失敗", "err"); return false; }
     dirty = false; sessionStorage.removeItem(DRAFT_KEY);
-    setStatus(`已儲存 ✓ ${new Date(r.config.updatedAt).toLocaleTimeString("zh-TW")}，約 1 分鐘內生效`, "ok");
+    plansData = r.plans; curPlanId = r.plan.id;
+    renderPlanBar();
+    const t = new Date(r.plan.updatedAt).toLocaleTimeString("zh-TW");
+    setStatus(isLive() ? `已儲存 ✓ ${t}，約 1 分鐘內生效` : `已儲存 ✓ ${t}（這個方案未啟用，客人看不到）`, "ok");
     return true;
   }catch(e){ showErrors(["連線失敗，請確認網路後再試"]); setStatus("儲存失敗", "err"); return false; }
   finally{ setBusy(false); }
 }
 
 async function preview(){
+  if (!isLive()){ alert("預覽會打開客人看到的抽獎頁，只能預覽「啟用中」的方案。\n要預覽這個方案，請先按「啟用這個方案」。"); return; }
   if (dirty && !(await save())) return;
   window.open("shake.html?reset=1" + (DEV ? "&debug=1" : ""), "shake-preview");
 }
@@ -571,6 +597,112 @@ $("codeInput").addEventListener("input", () => { $("rcard").classList.remove("on
 $("redeemBtn").addEventListener("click", () => redeemAction("/redeem", `確認兌換「${$("rPrize").textContent}」？\n兌換後這組碼就不能再使用。`));
 $("undoBtn").addEventListener("click", () => redeemAction("/redeem/undo", "確定要取消這組兌換碼的「已使用」標記嗎？"));
 
+/* ---------- 多方案 ---------- */
+let plansData = { activeId:"", plans:[] }, curPlanId = null;
+const curPlan = () => plansData.plans.find(p => p.id === curPlanId) || null;
+const isLive = () => !!curPlanId && curPlanId === plansData.activeId;
+function planCampaign(plan){
+  const st = (plan && plan.config && plan.config.settings) || {};
+  const dates = `${st.start || "-"}~${st.end || "-"}`;
+  return plan && plan.id !== "default" ? `${plan.id}|${dates}` : dates;
+}
+
+function renderPlanBar(){
+  if (curPlanId && !curPlan()) curPlanId = plansData.activeId || null;   // 指到已刪除的方案時改回啟用中的
+  const sel = $("planSel");
+  sel.replaceChildren(...(plansData.plans.length ? plansData.plans : [{ id:"", name:"（尚未建立方案）" }]).map(p =>
+    el("option", { value:p.id, text: p.name + (p.id && p.id === plansData.activeId ? "　● 啟用中" : "") })));
+  sel.value = curPlanId || "";
+  const live = isLive();
+  $("planBadge").className = "pill " + (live ? "live" : "off");
+  $("planBadge").textContent = live ? "● 啟用中（客人看到的）" : "未啟用";
+  $("activateBtn").hidden = live || !curPlanId;
+  $("dupPlanBtn").disabled = busy || !curPlanId;
+  $("renamePlanBtn").disabled = busy || !curPlanId;
+  $("delPlanBtn").disabled = busy || !curPlanId || live;
+  $("delPlanBtn").title = live ? "啟用中的方案不能刪除" : "";
+  $("saveBtn").textContent = live || !curPlanId ? "儲存（立即生效）" : "儲存方案";
+  const p = curPlan();
+  $("planHint").textContent = !curPlanId ? "儲存後會建立第一個方案並立即啟用。"
+    : live ? "正在編輯啟用中的方案，按「儲存」後客人約 1 分鐘內就會看到。"
+    : `正在編輯「${p ? p.name : ""}」，儲存不會影響客人；要讓客人抽這個方案，請按「啟用這個方案」。換方案後抽獎紀錄另外計算，參加過其他方案的客人可以再抽。`;
+}
+
+function loadPlanIntoForm(plan){
+  const cfg = (plan && plan.config) || DEFAULT_CONFIG;
+  fillSettings({ ...DEFAULT_CONFIG.settings, ...(cfg.settings || {}) });
+  prizes = (cfg.prizes || []).map(p => ({ enabled:true, ...p }));
+  renderPrizes();
+  showErrors();
+  dirty = false;
+  renderPlanBar();
+  setStatus(plan && plan.updatedAt ? `上次儲存：${new Date(plan.updatedAt).toLocaleString("zh-TW")}` + (plan.updatedBy ? ` 由 ${plan.updatedBy}` : "") : "尚未儲存");
+}
+
+function confirmDiscard(){ return !dirty || confirm("目前的修改還沒儲存，確定要放棄嗎？"); }
+
+async function planCall(method, path, body){
+  setBusy(true);
+  try{
+    const r = await api(method, path, body);
+    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return null; }
+    if (!r.ok){ alert((r.errors || ["操作失敗"]).join("\n")); return null; }
+    if (r.plans) plansData = r.plans;
+    return r;
+  }catch{ alert("連線失敗，請確認網路後再試"); return null; }
+  finally{ setBusy(false); }
+}
+
+$("planSel").addEventListener("change", e => {
+  if (!confirmDiscard()){ e.target.value = curPlanId || ""; return; }
+  curPlanId = e.target.value || null;
+  loadPlanIntoForm(curPlan());
+});
+
+$("newPlanBtn").addEventListener("click", async () => {
+  if (!confirmDiscard()) return;
+  const name = prompt("新方案名稱（例：新年方案、VIP 回饋）：");
+  if (!name || !name.trim()) return;
+  const base = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  base.settings.title = name.trim().slice(0, 20);
+  // 新方案沿用目前的獎項當起點，比較好改
+  base.prizes = collect().prizes;
+  const r = await planCall("POST", "/plans", { name, config: base });
+  if (r){ curPlanId = r.plan.id; loadPlanIntoForm(r.plan); setStatus(`已建立「${r.plan.name}」，改好後按「儲存方案」`, "ok"); }
+});
+
+$("dupPlanBtn").addEventListener("click", async () => {
+  const p = curPlan(); if (!p) return;
+  const name = prompt("複製後的方案名稱：", (p.name + " 副本").slice(0, 20));
+  if (!name || !name.trim()) return;
+  const r = await planCall("POST", "/plans", { name, config: collect() });   // 含目前畫面上尚未儲存的修改
+  if (r){ curPlanId = r.plan.id; loadPlanIntoForm(r.plan); setStatus(`已複製成「${r.plan.name}」`, "ok"); }
+});
+
+$("renamePlanBtn").addEventListener("click", async () => {
+  const p = curPlan(); if (!p) return;
+  const name = prompt("新的方案名稱：", p.name);
+  if (!name || !name.trim() || name.trim() === p.name) return;
+  const wasDirty = dirty;
+  const r = await planCall("PUT", "/plans/" + p.id, { name });
+  if (r){ renderPlanBar(); dirty = wasDirty; if (!wasDirty) setStatus("已重新命名 ✓", "ok"); }
+});
+
+$("delPlanBtn").addEventListener("click", async () => {
+  const p = curPlan(); if (!p || isLive()) return;
+  if (!confirm(`確定刪除方案「${p.name}」？\n刪除後無法復原（已經抽過的紀錄會保留在「抽獎紀錄」裡）。`)) return;
+  const r = await planCall("DELETE", "/plans/" + p.id);
+  if (r){ curPlanId = plansData.activeId || (plansData.plans[0] && plansData.plans[0].id) || null; loadPlanIntoForm(curPlan()); setStatus(`已刪除「${p.name}」`, "ok"); }
+});
+
+$("activateBtn").addEventListener("click", async () => {
+  const p = curPlan(); if (!p) return;
+  if (!confirm(`啟用「${p.name}」？\n\n客人約 1 分鐘內就會抽到這個方案。\n抽獎紀錄會另外計算，參加過其他方案的客人可以再抽一次。`)) return;
+  if (dirty && !(await save())) return;
+  const r = await planCall("POST", `/plans/${p.id}/activate`);
+  if (r){ renderPlanBar(); recordsLoaded = false; setStatus(`已啟用「${r.plan.name}」✓，約 1 分鐘內生效`, "ok"); }
+});
+
 /* ---------- 抽獎紀錄與成效 ---------- */
 let campaignTotal = 0, recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
 const PAGE = 100;
@@ -579,10 +711,14 @@ const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "—";
 const num = n => Number(n || 0).toLocaleString("zh-TW");
 
 function campaignLabel(c){
-  const [a, b] = c.split("~");
-  if (a === "-" && b === "-") return "不限期間";
+  let id = "default", dates = c;
+  if (c.includes("|")) [id, dates] = c.split("|");
+  const plan = plansData.plans.find(p => p.id === id);
+  const name = plan ? plan.name : (id === "default" ? "" : "（已刪除的方案）");
+  const [a, b] = dates.split("~");
   const f = d => d === "-" ? "不限" : d.replace(/-/g, "/");
-  return `${f(a)} ～ ${f(b)}`;
+  const range = a === "-" && b === "-" ? "不限期間" : `${f(a)} ～ ${f(b)}`;
+  return name ? `${name}｜${range}` : range;
 }
 function el(tag, attrs = {}, ...kids){
   const e = document.createElement(tag);
@@ -651,7 +787,8 @@ function hideTip(){ $("tip").style.display = "none"; }
 function renderPrizes2(r){
   const box = $("prizeTable");
   if (!r.byPrize.length){ box.replaceChildren(el("div", { class:"empty", text:"還沒有資料" })); return; }
-  const live = prizes.filter(p => p.enabled && p.weight > 0), wt = live.reduce((t, p) => t + Number(p.weight), 0);
+  const active = plansData.plans.find(p => p.id === plansData.activeId);
+  const live = ((active && active.config.prizes) || prizes).filter(p => p.enabled !== false && p.weight > 0), wt = live.reduce((t, p) => t + Number(p.weight), 0);
   const setOdds = id => { const p = live.find(p => p.id === id); return p && wt ? (p.weight / wt * 100).toFixed(1) + "%" : "—"; };
   const isCurrent = r.campaign === campaignKeyNow();
   const head = el("tr", {}, ...["獎項", "抽出", "實際比例", isCurrent ? "設定機率" : null, "已兌換", "兌換率"].filter(Boolean)
@@ -666,7 +803,7 @@ function renderPrizes2(r){
   ));
   box.replaceChildren(el("table", { class:"data" }, el("thead", {}, head), el("tbody", {}, ...rows)));
 }
-function campaignKeyNow(){ const s = readSettings(); return `${s.start || "-"}~${s.end || "-"}`; }
+function campaignKeyNow(){ return planCampaign(plansData.plans.find(p => p.id === plansData.activeId)); }
 
 async function loadList(reset){
   if (reset){ listOffset = 0; }
@@ -817,29 +954,33 @@ async function boot(){
   if (!me.isAdmin){ showTab("redeem"); return; }   // 門市人員只能核對兌換碼
   $("tabs").hidden = false;
 
-  let cfg = null;
   try{
-    // 管理員要帶登入讀取，才拿得到含權重的完整設定（公開版本沒有權重）
-    const r = await api("GET", "/config?t=" + Date.now());
+    const r = await api("GET", "/plans?t=" + Date.now());
     if (!r.ok) throw new Error((r.errors || []).join("、") || "讀取設定失敗");
-    cfg = r.config;
-    if (!cfg) cfg = await fetch("shake-config.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    plansData = r.plans;
   }catch(e){
     gate("讀取設定失敗", e.message + "。為避免覆蓋現有設定，請重新整理後再試。", { btn:"重新整理", onClick: () => location.reload() });
     return;
   }
 
-  const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
-  const base = draft || cfg || DEFAULT_CONFIG;
-  fillSettings({ ...DEFAULT_CONFIG.settings, ...(base.settings || {}) });
-  prizes = (base.prizes || []).map(p => ({ enabled:true, ...p }));
-  renderPrizes();
+  let draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+  if (draft && !("config" in draft)) draft = { planId: plansData.activeId || null, config: draft };   // 舊格式
+  curPlanId = (draft && plansData.plans.some(p => p.id === draft.planId) && draft.planId) || plansData.activeId || null;
+
+  if (curPlanId) loadPlanIntoForm(curPlan());
+  else {
+    // 還沒有任何方案：用備用設定檔當起點，儲存時會建立第一個方案
+    const fb = await fetch("shake-config.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+    loadPlanIntoForm({ config: fb || DEFAULT_CONFIG });
+  }
+  if (draft){
+    fillSettings({ ...DEFAULT_CONFIG.settings, ...(draft.config.settings || {}) });
+    prizes = (draft.config.prizes || []).map(p => ({ enabled:true, ...p }));
+    renderPrizes();
+    dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty");
+  }
 
   showTab(location.hash.slice(1) || "settings");
-
-  if (draft){ dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty"); }
-  else if (cfg && cfg.updatedAt) setStatus(`目前設定：${new Date(cfg.updatedAt).toLocaleString("zh-TW")}` + (cfg.updatedBy ? ` 由 ${cfg.updatedBy} 更新` : ""));
-  else setStatus("目前使用預設值，修改後按「儲存」即生效");
 }
 boot();
 </script>

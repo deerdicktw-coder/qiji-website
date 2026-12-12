@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>搖一搖抽好禮｜淇肌淨膚</title>
+<meta name="robots" content="noindex">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root{
+    --canvas:#fbf3f2; --paper:#fffdfb; --ink:#262226; --muted:#6f6668;
+    --rose:#db8790; --rose-deep:#bd6875; --rose-soft:#f6e3e1; --blue-soft:#e5eff0;
+    --hairline:rgba(38,34,38,.12);
+    --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+    --sans:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--sans); color:var(--ink); background:var(--canvas);
+    display:flex; flex-direction:column; align-items:center;
+    padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));
+    -webkit-user-select:none; user-select:none; overflow-x:hidden;
+  }
+  .brand{font-size:13px; letter-spacing:.2em; color:var(--rose-deep)}
+  h1{font-family:var(--serif); font-size:28px; font-weight:600; margin:8px 0 4px; text-align:center}
+  .sub{font-size:14px; color:var(--muted); text-align:center; line-height:1.7; min-height:48px}
+
+  .stage{flex:1; width:100%; max-width:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px}
+  .box{width:180px; height:180px; border-radius:50%; background:var(--paper);
+       display:grid; place-items:center; font-size:84px;
+       box-shadow:0 12px 40px rgba(189,104,117,.18), inset 0 0 0 1px var(--hairline);
+       transition:transform .08s}
+  .box.idle{animation:float 2.4s ease-in-out infinite}
+  .box.shaking{animation:shake .35s linear infinite}
+  @keyframes float{50%{transform:translateY(-8px)}}
+  @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+
+  .meter{width:100%; height:10px; border-radius:99px; background:var(--rose-soft); overflow:hidden; visibility:hidden}
+  .meter.on{visibility:visible}
+  .meter i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--rose),var(--rose-deep)); border-radius:inherit; transition:width .1s}
+
+  .btn{appearance:none; border:0; cursor:pointer; font:inherit; font-size:17px; font-weight:600;
+       width:100%; max-width:320px; padding:16px; border-radius:99px;
+       background:var(--rose-deep); color:var(--paper); box-shadow:0 6px 18px rgba(189,104,117,.3)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:transparent; color:var(--rose-deep); box-shadow:none; font-size:15px; font-weight:500; padding:10px}
+  .btn[hidden]{display:none}
+
+  .result{display:none; width:100%; max-width:340px; background:var(--paper); border-radius:20px; padding:28px 22px; text-align:center;
+          box-shadow:0 12px 40px rgba(189,104,117,.18); animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  .result.on{display:block}
+  @keyframes pop{from{transform:scale(.6); opacity:0}}
+  .result .tag{display:inline-block; font-size:12px; letter-spacing:.15em; color:var(--rose-deep); background:var(--rose-soft); padding:4px 12px; border-radius:99px}
+  .result .emoji{font-size:56px; margin:14px 0 6px}
+  .result h2{font-family:var(--serif); font-size:24px; margin-bottom:6px}
+  .result p{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:20px}
+  .result .code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; letter-spacing:.1em; background:var(--blue-soft); border-radius:8px; padding:8px; margin-bottom:20px}
+  .result .btn + .btn{margin-top:6px}
+
+  .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px);
+         background:var(--ink); color:var(--paper); font-size:14px; padding:10px 18px; border-radius:99px; transition:transform .3s; max-width:90vw; text-align:center}
+  .toast.on{transform:translateX(-50%) translateY(0)}
+
+  .confetti{position:fixed; top:-12px; width:8px; height:14px; border-radius:2px; pointer-events:none; animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+  .debug{position:fixed; top:6px; left:6px; font:11px/1.4 ui-monospace,Consolas,monospace; background:rgba(0,0,0,.7); color:#9f9; padding:6px 8px; border-radius:6px; white-space:pre; z-index:9}
+  .foot{font-size:12px; color:var(--muted); text-align:center; line-height:1.6; margin-top:12px}
+</style>
+</head>
+<body>
+  <div class="brand">QIJI SKIN · 淇肌淨膚</div>
+  <h1>搖一搖抽好禮</h1>
+  <p class="sub" id="sub">每天一次機會，搖動手機抽專屬優惠</p>
+
+  <div class="stage">
+    <div class="box idle" id="box">🎁</div>
+    <div class="meter" id="meter"><i id="meterBar"></i></div>
+    <button class="btn" id="startBtn">開始搖一搖</button>
+    <button class="btn ghost" id="tapBtn" hidden>搖不動？直接點我抽</button>
+
+    <div class="result" id="result">
+      <span class="tag">恭喜獲得</span>
+      <div class="emoji" id="rEmoji"></div>
+      <h2 id="rTitle"></h2>
+      <p id="rDesc"></p>
+      <div class="code" id="rCode"></div>
+      <button class="btn" id="sendBtn">傳到聊天室並領取</button>
+      <button class="btn ghost" id="closeBtn">關閉</button>
+    </div>
+  </div>
+
+  <p class="foot" id="foot">優惠以門市公告為準</p>
+  <div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+ * 設定區
+ * ========================================================= */
+// 在 LINE Developers 建立 LIFF app 後，把 LIFF ID 貼在這裡（例如 "2001234567-AbCdEfGh"）
+// 留空 = 示範模式：可以在一般瀏覽器測試，但不會傳訊息到聊天室
+const LIFF_ID = "2013139763-w2Hj0BnW";
+
+// 獎項（weight 是相對機率）。原型階段由前端抽，正式版要改到後端決定，避免被改程式碼作弊
+const PRIZES = [
+  { id:"WAX90",   weight:30, emoji:"✨", title:"熱蠟除毛 9 折", desc:"單次熱蠟除毛療程享 9 折，7 天內預約有效" },
+  { id:"FACIAL",  weight:25, emoji:"🌸", title:"臉部保養加購 8 折", desc:"任一臉部療程加購項目享 8 折" },
+  { id:"POINT50", weight:30, emoji:"💎", title:"會員點數 +50", desc:"到店出示此訊息，由服務人員為您加點" },
+  { id:"MASSAGE", weight:12, emoji:"💆", title:"肩頸按摩加碼 10 分鐘", desc:"本次療程免費加贈肩頸放鬆 10 分鐘" },
+  { id:"JACKPOT", weight:3,  emoji:"🎉", title:"指定療程免費體驗", desc:"大獎！請直接傳到聊天室，由專人與您約時間" },
+];
+
+// 搖晃靈敏度：每次「有效甩動」的門檻（m/s²，三軸變化量總和）。手機上覺得太難就調低
+const SHAKE_THRESHOLD = 22;
+// 每次有效甩動增加的能量（%），能量滿 100 就開獎；停下來會慢慢掉
+const ENERGY_PER_PEAK = 18;
+const ENERGY_DECAY = 22;             // 停下來時每秒掉多少 %
+const NO_SENSOR_TIMEOUT = 2500;      // 開始後幾毫秒內沒收到感測器資料 → 顯示點擊備案
+
+/* ========================================================= */
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const DEBUG = params.has("debug");
+const TODAY = new Date().toLocaleDateString("sv");   // YYYY-MM-DD
+const STORE_KEY = "qiji-shake";
+if (params.has("reset")) localStorage.removeItem(STORE_KEY);
+
+let liffReady = false, profileName = "";
+let listening = false, gotMotion = false, energy = 0, last = null, lastPeak = 0, lastTick = 0, rafId = 0, done = false;
+let currentPrize = null;
+let debugEl = null;
+
+function toast(msg, ms = 2600){
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), ms);
+}
+function log(obj){
+  if (!DEBUG) return;
+  if (!debugEl){ debugEl = document.createElement("div"); debugEl.className = "debug"; document.body.appendChild(debugEl); }
+  debugEl.textContent = Object.entries(obj).map(([k,v]) => `${k}: ${v}`).join("\n");
+}
+
+/* ---------- LIFF ---------- */
+async function initLiff(){
+  if (!LIFF_ID || typeof liff === "undefined"){ $("foot").textContent = "示範模式（尚未設定 LIFF ID）· 優惠以門市公告為準"; return; }
+  try{
+    await liff.init({ liffId: LIFF_ID });
+    liffReady = true;
+    if (liff.isLoggedIn()){
+      const p = await liff.getProfile().catch(() => null);
+      if (p){ profileName = p.displayName; $("sub").textContent = `${profileName}，每天一次機會，搖動手機抽專屬優惠`; }
+    }
+  }catch(e){
+    console.error(e);
+    $("foot").textContent = "LIFF 初始化失敗：" + (e.message || e);
+  }
+}
+
+/* ---------- 每日一次（原型用 localStorage，正式版改後端依 userId 記錄） ---------- */
+function loadToday(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); return s && s.date === TODAY ? s : null; }catch{ return null; }
+}
+function saveToday(prize, code){ localStorage.setItem(STORE_KEY, JSON.stringify({ date:TODAY, prizeId:prize.id, code })); }
+
+/* ---------- 搖晃偵測 ---------- */
+async function start(){
+  $("startBtn").hidden = true;
+  $("sub").textContent = "用力搖動手機！";
+  $("meter").classList.add("on");
+  $("box").classList.remove("idle");
+
+  // iOS 13+ 必須在使用者點擊當下要求權限
+  if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function"){
+    try{
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res !== "granted" && !DEBUG){ showFallback("沒有取得動作感測權限，改用點擊抽獎"); return; }
+    }catch(e){ if (!DEBUG){ showFallback("此裝置無法使用搖一搖，改用點擊抽獎"); return; } }
+  }
+  if (typeof DeviceMotionEvent === "undefined" && !DEBUG){ showFallback("此裝置不支援搖一搖，改用點擊抽獎"); return; }
+
+  window.addEventListener("devicemotion", onMotion);
+  listening = true;
+  loop();
+  setTimeout(() => { if (!gotMotion && !done) showFallback("偵測不到手機晃動（電腦版 LINE 無感測器），改用點擊抽獎"); }, NO_SENSOR_TIMEOUT);
+  // 有感測器的人也保留點擊備案，3 秒後出現
+  setTimeout(() => { if (!done) $("tapBtn").hidden = false; }, 3000);
+}
+
+function onMotion(e){
+  const a = e.accelerationIncludingGravity;
+  if (!a || a.x == null) return;
+  gotMotion = true;
+  const now = performance.now();
+  if (last){
+    const d = Math.abs(a.x - last.x) + Math.abs(a.y - last.y) + Math.abs(a.z - last.z);
+    if (d > SHAKE_THRESHOLD && now - lastPeak > 120) peak(now);
+    log({ delta:d.toFixed(1), threshold:SHAKE_THRESHOLD, energy:energy.toFixed(0) });
+  }
+  last = { x:a.x, y:a.y, z:a.z };
+}
+
+function decay(now = performance.now()){
+  if (lastTick) energy = Math.max(0, energy - ENERGY_DECAY * (now - lastTick) / 1000);
+  lastTick = now;
+}
+
+function peak(now = performance.now()){
+  decay(now);
+  lastPeak = now;
+  energy = Math.min(100, energy + ENERGY_PER_PEAK);
+  if (navigator.vibrate) navigator.vibrate(30);   // 只有 Android 有效
+  if (energy >= 100) reveal();
+}
+
+function loop(){
+  if (done) return;
+  const now = performance.now();
+  decay(now);
+  $("meterBar").style.width = energy + "%";
+  $("box").classList.toggle("shaking", now - lastPeak < 400);
+  rafId = requestAnimationFrame(loop);
+}
+
+function stopListening(){
+  if (listening){ window.removeEventListener("devicemotion", onMotion); listening = false; }
+  cancelAnimationFrame(rafId);
+}
+
+function showFallback(msg){
+  stopListening();
+  toast(msg);
+  $("sub").textContent = "點下方按鈕直接抽獎";
+  $("meter").classList.remove("on");
+  $("box").classList.add("idle");
+  $("tapBtn").hidden = false;
+  $("tapBtn").classList.remove("ghost");
+  $("tapBtn").textContent = "點我抽獎";
+}
+
+/* ---------- 開獎 ---------- */
+function drawPrize(){
+  const total = PRIZES.reduce((s,p) => s + p.weight, 0);
+  let r = Math.random() * total;
+  for (const p of PRIZES){ if ((r -= p.weight) < 0) return p; }
+  return PRIZES[0];
+}
+function makeCode(prize){
+  const rand = Math.random().toString(36).slice(2,6).toUpperCase();
+  return `${prize.id}-${TODAY.slice(5).replace("-","")}${rand}`;
+}
+
+function reveal(){
+  if (done) return;
+  done = true;
+  stopListening();
+  if (navigator.vibrate) navigator.vibrate([80,40,160]);
+  const prize = drawPrize(), code = makeCode(prize);
+  saveToday(prize, code);
+  showResult(prize, code, true);
+}
+
+function showResult(prize, code, celebrate){
+  currentPrize = { prize, code };
+  $("box").style.display = "none";
+  $("meter").classList.remove("on");
+  $("startBtn").hidden = true;
+  $("tapBtn").hidden = true;
+  $("sub").textContent = celebrate ? "太幸運了！" : "今天已經抽過囉，明天再來搖一次";
+  $("rEmoji").textContent = prize.emoji;
+  $("rTitle").textContent = prize.title;
+  $("rDesc").textContent = prize.desc;
+  $("rCode").textContent = code;
+  $("sendBtn").hidden = !(liffReady && liff.isInClient());
+  $("result").classList.add("on");
+  if (celebrate) confetti();
+}
+
+function confetti(){
+  const colors = ["#db8790","#bd6875","#f6e3e1","#c8dce0","#e9c46a"];
+  for (let i = 0; i < 60; i++){
+    const c = document.createElement("i");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.8 + Math.random() * 1.6 + "s";
+    c.style.animationDelay = Math.random() * .4 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+/* ---------- 傳回聊天室 ---------- */
+async function sendToChat(){
+  if (!currentPrize) return;
+  const { prize, code } = currentPrize;
+  const text = `🎁 我在「搖一搖抽好禮」抽到了：${prize.title}\n兌換碼：${code}\n我想預約使用！`;
+  try{
+    await liff.sendMessages([{ type:"text", text }]);
+    toast("已傳到聊天室 ✓");
+    setTimeout(() => liff.closeWindow(), 900);
+  }catch(e){
+    console.error(e);
+    toast("傳送失敗：" + (e.message || "請確認是從官方帳號聊天室開啟"));
+  }
+}
+
+/* ---------- 綁定 ---------- */
+$("startBtn").addEventListener("click", start);
+$("tapBtn").addEventListener("click", reveal);
+$("sendBtn").addEventListener("click", sendToChat);
+$("closeBtn").addEventListener("click", () => { if (liffReady && liff.isInClient()) liff.closeWindow(); else $("result").classList.remove("on"); });
+
+// 除錯：?debug=1 時按空白鍵模擬一次甩動，方便在電腦上測試
+if (DEBUG){
+  window.addEventListener("keydown", e => { if (e.code === "Space" && listening){ e.preventDefault(); gotMotion = true; peak(); } });
+}
+
+initLiff().then(() => {
+  const today = loadToday();
+  if (today){
+    const prize = PRIZES.find(p => p.id === today.prizeId) || PRIZES[0];
+    showResult(prize, today.code, false);
+  }
+});
+</script>
+</body>
+</html>

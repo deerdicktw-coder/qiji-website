@@ -772,16 +772,16 @@ function buildBlow(g, style){
     let level = 0;
     if (mic && !finished){
       const v = mic.level(); rawLevel = v; micPeak = Math.max(micPeak, v);
-      if (t < calibUntil) noise = Math.min(.04, Math.max(noise, v));   // 環境音基準，最多 0.04（避免一開始就在吹，門檻被墊太高）
-      else level = clamp((v - Math.max(.02, noise * 2)) / .12, 0, 1);
+      if (t < calibUntil) noise = Math.min(.025, Math.max(noise, v));  // 環境音基準，最多 0.025（避免一開始就在吹，門檻被墊太高）
+      else level = clamp((v - Math.max(.012, noise * 1.6)) / .06, 0, 1);   // 輕輕吹就有反應，中等力道就到滿格
       // 麥克風開了 3 秒都完全沒聲音（有些 App 內瀏覽器會給靜音），自動改用點擊
       if (t - micOpenedAt > 3000 && micPeak < .003){ stopMic(); useTap("這支手機在 LINE 裡收不到麥克風聲音，改成連續點畫面來吹氣 👆"); }
       if (DEBUG) log({ mic: rawLevel.toFixed(3), peak: micPeak.toFixed(3), noise: noise.toFixed(3), level: level.toFixed(2), audio: mic && mic.ac.state, energy: energy.toFixed(0) });
     }
     if (tapMode){ level = Math.max(level, tapBoost); tapBoost *= Math.pow(.03, dt); }
     if (!finished){
-      if (!tapMode && level > 0) energy += level * 55 * dt;
-      else if (!tapMode) energy -= 10 * dt;
+      if (!tapMode && level > 0) energy += (25 + level * 75) * dt;   // 有吹到就穩定累積，大約 1.5～3 秒吹滿
+      else if (!tapMode) energy -= 3 * dt;                          // 換氣時只掉一點點
       energy = clamp(energy, 0, 100);
       if (energy >= 100) finish();
     }

@@ -100,10 +100,16 @@
 
   <section>
     <h2>活動內容</h2>
-    <p class="hint">日期空白代表不限制。結束日當天仍可抽獎。</p>
+    <p class="hint">日期空白代表不限制，結束日當天仍可抽獎。更改活動開始日或結束日會被視為新的一期，已抽過的客人可以再抽一次。改了抽獎次數，記得一併修改「標題下方說明」的文字。</p>
     <div class="grid">
       <label class="f">活動標題<input id="s-title" maxlength="20"></label>
       <label class="f">標題下方說明<input id="s-sub" maxlength="40"></label>
+      <label class="f">抽獎次數
+        <select id="s-limit">
+          <option value="once">活動期間每人限抽一次</option>
+          <option value="daily">活動期間每天可抽一次</option>
+        </select>
+      </label>
       <label class="f">活動開始日<input type="date" id="s-start"><button type="button" class="clear" data-clear="s-start">清除（不限）</button></label>
       <label class="f">活動結束日<input type="date" id="s-end"><button type="button" class="clear" data-clear="s-end">清除（不限）</button></label>
       <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
@@ -165,7 +171,7 @@ const DRAFT_KEY = "qiji-shake-admin-draft";
 
 const DEFAULT_CONFIG = {
   settings: {
-    title: "搖一搖抽好禮", sub: "每天一次機會，搖動手機抽專屬優惠",
+    title: "搖一搖抽好禮", sub: "活動期間每人一次機會，搖動手機抽專屬優惠", limit: "once",
     start: "", end: "", foot: "優惠以門市公告為準", chatEnd: "我想預約使用！",
     shakes: 6, threshold: 22,
   },
@@ -177,7 +183,7 @@ const DEFAULT_CONFIG = {
     { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
   ],
 };
-const S_KEYS = ["title","sub","start","end","foot","chatEnd","shakes","threshold"];
+const S_KEYS = ["title","sub","limit","start","end","foot","chatEnd","shakes","threshold"];
 const $ = id => document.getElementById(id);
 let prizes = [], dirty = false, busy = false;
 
@@ -277,7 +283,7 @@ $("addPrize").addEventListener("click", () => {
 });
 
 /* ---------- 其他輸入 ---------- */
-document.querySelectorAll("main section .grid input").forEach(el => {
+document.querySelectorAll("main section .grid input, main section .grid select").forEach(el => {
   el.addEventListener("input", () => { if (el.type === "range") updateSliders(); markDirty(); });
 });
 document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => { $(b.dataset.clear).value = ""; markDirty(); }));

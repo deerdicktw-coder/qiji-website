@@ -6,7 +6,7 @@
     "end": "",
     "foot": "優惠以門市公告為準",
     "chatEnd": "我想預約使用！",
-    "shakes": 6,
+    "shakes": 3,
     "threshold": 22
   },
   "prizes": [
@@ -15,8 +15,8 @@
       "enabled": true,
       "weight": 30,
       "emoji": "✨",
-      "title": "熱蠟除毛 9 折",
-      "desc": "單次熱蠟除毛療程享 9 折",
+      "title": "現金抵用卷100元",
+      "desc": "",
       "validity": "7"
     },
     {
@@ -24,8 +24,8 @@
       "enabled": true,
       "weight": 25,
       "emoji": "🌸",
-      "title": "臉部保養加購 8 折",
-      "desc": "任一臉部療程加購項目享 8 折",
+      "title": "現金抵用卷150元",
+      "desc": "",
       "validity": "14"
     },
     {
@@ -33,8 +33,8 @@
       "enabled": true,
       "weight": 30,
       "emoji": "💎",
-      "title": "會員點數 +50",
-      "desc": "到店出示此訊息，由服務人員為您加點",
+      "title": "現金抵用卷200元",
+      "desc": "",
       "validity": "30"
     },
     {
@@ -42,8 +42,8 @@
       "enabled": true,
       "weight": 12,
       "emoji": "💆",
-      "title": "肩頸按摩加碼 10 分鐘",
-      "desc": "本次療程免費加贈肩頸放鬆 10 分鐘",
+      "title": "現金抵用卷250元",
+      "desc": "",
       "validity": "14"
     },
     {
@@ -51,10 +51,10 @@
       "enabled": true,
       "weight": 3,
       "emoji": "🎉",
-      "title": "指定療程免費體驗",
-      "desc": "大獎！請直接傳到聊天室，由專人與您約時間",
+      "title": "現金抵用卷300元",
+      "desc": "",
       "validity": "30"
     }
   ],
-  "updatedAt": "2026-12-12T01:06:05.449Z"
+  "updatedAt": "2026-12-12T01:17:56.574Z"
 }

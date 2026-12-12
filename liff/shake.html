@@ -106,9 +106,11 @@
 // 留空 = 示範模式：可以在一般瀏覽器測試，但不會傳訊息到聊天室
 const LIFF_ID = "2013139763-w2Hj0BnW";
 
-// 活動與獎項設定由「搖一搖設定」網頁編輯，存成同資料夾的 shake-config.json
-// 讀不到設定檔時，改用下面的預設值
-const CONFIG_URL = "shake-config.json";
+// 活動與獎項設定在線上設定頁 admin.html 編輯，存在 Cloudflare Worker（qiji-shake）
+// 讀不到時依序改用：同資料夾的 shake-config.json → 下面的預設值
+const IS_LOCAL = ["127.0.0.1", "localhost"].includes(location.hostname);
+const CONFIG_API = IS_LOCAL ? "http://127.0.0.1:8787/config" : "https://qiji-shake.deerdick-tw.workers.dev/config";
+const CONFIG_FILE = "shake-config.json";
 
 const DEFAULT_SETTINGS = {
   title: "搖一搖抽好禮",                      // 頁面標題
@@ -202,13 +204,21 @@ function deadlineFor(prize){
 }
 
 /* ---------- 讀取設定檔 ---------- */
+async function fetchJSON(url, ms = 5000){
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
+  try{
+    const res = await fetch(url + "?t=" + Date.now(), { signal: ctrl.signal, cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  }finally{ clearTimeout(t); }
+}
+
 async function loadConfig(){
   try{
-    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
-    const res = await fetch(CONFIG_URL + "?t=" + Date.now(), { signal: ctrl.signal, cache: "no-store" });
-    clearTimeout(t);
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const cfg = await res.json();
+    let cfg = null;
+    try{ cfg = (await fetchJSON(CONFIG_API)).config; }
+    catch(e){ console.warn("讀取線上設定失敗，改讀備用設定檔：", e); }
+    if (!cfg) cfg = await fetchJSON(CONFIG_FILE);
     SETTINGS = { ...DEFAULT_SETTINGS, ...(cfg.settings || {}) };
     const prizes = (cfg.prizes || []).filter(p => p.enabled !== false && Number(p.weight) > 0 && p.id && p.title)
                                      .map(p => ({ ...p, weight: Number(p.weight), emoji: p.emoji || "🎁" }));

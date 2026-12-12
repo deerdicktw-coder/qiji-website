@@ -85,6 +85,36 @@
   .odds li b{font-variant-numeric:tabular-nums; color:var(--ink)}
   .odds li small{display:block; color:var(--muted); font-size:12px}
   .odds .note{font-size:12px; color:var(--muted); text-align:center; margin:0 0 10px}
+  /* 刮刮樂／翻牌／大轉盤 */
+  .game{width:100%; display:flex; flex-direction:column; align-items:center; gap:12px; transition:opacity .3s}
+  .game[hidden]{display:none}
+  .ghint{font-size:13px; color:var(--muted)}
+  .scratch{position:relative; width:300px; height:170px; border-radius:18px; overflow:hidden; background:var(--paper); box-shadow:0 12px 40px rgba(189,104,117,.18)}
+  .sc-under{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; padding:12px;
+            background:repeating-linear-gradient(45deg,#fffdfb 0 12px,#fbf3f2 12px 24px)}
+  .sc-under .sc-e{font-size:44px; line-height:1.1} .sc-under b{font-family:var(--serif); font-size:20px}
+  #scCanvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab}
+  .cards{display:flex; gap:12px; perspective:900px}
+  .card{appearance:none; border:0; padding:0; width:92px; height:132px; position:relative; background:none; cursor:pointer; font:inherit; color:inherit;
+        transform-style:preserve-3d; transition:transform .7s cubic-bezier(.3,1.3,.5,1), opacity .4s}
+  .card > span{position:absolute; inset:0; border-radius:14px; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+               display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(189,104,117,.22)}
+  .card .back{background:linear-gradient(135deg,var(--rose),var(--rose-deep)); color:#fff; font:600 40px var(--serif); border:3px solid #fff}
+  .card .back::after{content:""; position:absolute; inset:8px; border:1px dashed rgba(255,255,255,.6); border-radius:9px}
+  .card .front{background:var(--paper); transform:rotateY(180deg); gap:6px; padding:8px; font-size:13px; font-weight:600; text-align:center; line-height:1.3}
+  .card .front .fe{font-size:34px}
+  .cards.ready .card{animation:float 2.4s ease-in-out infinite} .cards.ready .card:nth-child(2){animation-delay:.3s} .cards.ready .card:nth-child(3){animation-delay:.6s}
+  .card.wobble{animation:wob .45s ease-in-out infinite !important}
+  @keyframes wob{25%{transform:rotate(-5deg) translateY(-8px)}75%{transform:rotate(5deg) translateY(-8px)}}
+  .card.flipped{animation:none !important; transform:rotateY(180deg) scale(1.1)}
+  .card.dim{animation:none !important; opacity:.3}
+  .wheel{position:relative; width:300px; height:300px; margin-top:12px}
+  #whCanvas{width:100%; height:100%; border-radius:50%; box-shadow:0 12px 40px rgba(189,104,117,.25), 0 0 0 8px #fff, 0 0 0 10px var(--rose-soft)}
+  .wh-pointer{position:absolute; top:-18px; left:50%; transform:translateX(-50%); width:0; height:0; z-index:2;
+              border-left:16px solid transparent; border-right:16px solid transparent; border-top:32px solid var(--rose-deep); filter:drop-shadow(0 3px 3px rgba(0,0,0,.2))}
+  .wh-hub{position:absolute; left:50%; top:50%; width:72px; height:72px; margin:-36px 0 0 -36px; border-radius:50%; border:4px solid #fff;
+          background:var(--rose-deep); color:#fff; font:700 18px var(--sans); cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.2); z-index:2}
+  .wh-hub:disabled{cursor:default}
   .foot{font-size:12px; color:var(--muted); text-align:center; line-height:1.6; margin-top:12px}
 </style>
 </head>
@@ -96,6 +126,7 @@
   <div class="stage">
     <div class="box idle" id="box">🎁</div>
     <div class="meter" id="meter"><i id="meterBar"></i></div>
+    <div class="game" id="game" hidden></div>
     <button class="btn" id="startBtn" disabled>載入中…</button>
     <button class="btn ghost" id="tapBtn" hidden>搖不動？直接點我抽</button>
 
@@ -145,6 +176,7 @@ const DEFAULT_SETTINGS = {
   chatEnd: "我想預約使用！",                   // 傳到聊天室訊息的最後一句
   shakes: 6,                                  // 大約要甩幾下才開獎
   threshold: 22,                              // 搖晃靈敏度門檻（越小越容易觸發）
+  game: "shake",                              // 玩法：shake 搖一搖／scratch 刮刮樂／flip 翻牌／wheel 大轉盤
 };
 let SETTINGS = { ...DEFAULT_SETTINGS };
 let PUBLIC_PRIZES = [];
@@ -357,13 +389,8 @@ async function reveal(){
   $("box").classList.add("shaking");
   $("sub").textContent = "開獎中…";
   try{
-    const r = await api("POST", "/draw");
-    if (r.needFriend){ friendGate(r.oaId); return; }
-    if (r.record){
-      if (!r.already && navigator.vibrate) navigator.vibrate([80,40,160]);
-      showResult(r.record, !r.already);
-    }else if (r.state === "notStarted") closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！");
-    else closed("活動已結束，感謝您的參與 💕");
+    const r = await requestDraw();
+    if (r) finishGame(r, 0);
   }catch(e){
     // 失敗時讓客人可以再試一次（Worker 端已抽過的話，再試會拿到同一個結果）
     done = false;
@@ -375,6 +402,7 @@ async function reveal(){
 }
 
 function showResult(record, celebrate){
+  $("game").hidden = true;
   $("friendLink").hidden = true;   // 結果卡裡已有加入好友按鈕
   const { prize, code, deadline } = record;
   currentPrize = { prize, code, deadline };
@@ -469,6 +497,270 @@ function renderOdds(){
   $("odds").hidden = false;
 }
 
+/* ---------- 玩法：刮刮樂／翻牌／大轉盤（中什麼由伺服器決定，這裡只負責揭曉） ---------- */
+const GAMES = { shake:"搖一搖", scratch:"刮刮樂", flip:"翻牌", wheel:"大轉盤" };
+let GAME = "shake", gameReady = false, gameApi = null;
+
+function pickGame(){
+  const q = params.get("game");   // 本機或 ?debug 時可用 ?game=wheel 預覽
+  GAME = (DEBUG || IS_LOCAL) && GAMES[q] ? q : (GAMES[SETTINGS.game] ? SETTINGS.game : "shake");
+}
+
+// 向伺服器抽獎：拿到結果回傳 r；活動未開始／已結束／需加好友時處理好畫面並回傳 null；連線失敗丟錯
+async function requestDraw(){
+  const r = await api("POST", "/draw");
+  if (r.needFriend){ friendGate(r.oaId); return null; }
+  if (r.record) return r;
+  if (r.state === "notStarted") closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！");
+  else closed("活動已結束，感謝您的參與 💕");
+  return null;
+}
+function finishGame(r, delay){
+  if (!r.already && navigator.vibrate) navigator.vibrate([80,40,160]);
+  setTimeout(() => showResult(r.record, !r.already), delay);
+}
+function gameFail(e){
+  done = false;
+  toast(e.message, 4000);
+  $("sub").textContent = "開獎失敗，請再試一次";
+}
+function prizeNode(prize, cls){
+  const f = document.createDocumentFragment();
+  const e = document.createElement("div"); e.className = cls; e.textContent = prize.emoji || "🎁";
+  const t = document.createElement("b"); t.textContent = prize.title;
+  f.append(e, t);
+  return f;
+}
+
+function setupGameShell(){
+  if (GAME === "shake") return;
+  $("box").style.display = "none";
+  const g = $("game"); g.hidden = false;
+  gameApi = GAME === "scratch" ? buildScratch(g) : GAME === "flip" ? buildFlip(g) : buildWheel(g);
+}
+function enableGame(){
+  gameReady = true;
+  $("game").style.opacity = "1";
+  if (GAME === "scratch"){
+    $("startBtn").hidden = true;
+    $("tapBtn").hidden = false; $("tapBtn").classList.add("ghost");
+    $("tapBtn").textContent = "懶得刮？直接看結果";
+    $("tapBtn").onclick = () => gameApi.autoReveal();
+  }else if (GAME === "flip"){
+    $("startBtn").hidden = true;
+    $("game").querySelector(".cards").classList.add("ready");
+  }else{
+    $("startBtn").disabled = false; $("startBtn").hidden = false;
+    $("startBtn").textContent = "開始轉動";
+    $("startBtn").onclick = () => gameApi.autoReveal();
+  }
+}
+
+/* 刮刮樂 */
+function buildScratch(g){
+  g.innerHTML = '<div class="scratch"><div class="sc-under" id="scUnder"></div><canvas id="scCanvas" width="600" height="340"></canvas></div><p class="ghint">用手指刮開銀色區域</p>';
+  const cv = $("scCanvas"), ctx = cv.getContext("2d"), W = 600, H = 340;
+  let pending = null, result = null, revealed = false, drawing = false, lastPt = null, moves = 0;
+  const under = (emoji, text) => { const u = $("scUnder"); u.replaceChildren(prizeNode({ emoji, title:text }, "sc-e")); };
+  under("⏳", "抽獎中…");
+  function paint(){
+    ctx.globalCompositeOperation = "source-over";
+    const gr = ctx.createLinearGradient(0, 0, W, H);
+    gr.addColorStop(0, "#d6cfd2"); gr.addColorStop(.5, "#f5f2f3"); gr.addColorStop(1, "#c7bfc3");
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    for (let i = 0; i < 70; i++){ ctx.beginPath(); ctx.arc(Math.random() * W, Math.random() * H, Math.random() * 3 + 1, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#857a7e"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "600 40px " + getComputedStyle(document.body).fontFamily;
+    ctx.fillText("✨ 刮開這裡 ✨", W / 2, H / 2);
+  }
+  paint();
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) * W / r.width, y:(e.clientY - r.top) * H / r.height }; };
+  function ensureDraw(){
+    if (pending || result || done) return pending;
+    done = true;
+    pending = requestDraw().then(r => {
+      pending = null;
+      if (!r) return null;
+      result = r; under(r.record.prize.emoji, r.record.prize.title); check();
+      return r;
+    }).catch(e => {
+      pending = null; gameFail(e); paint(); under("⏳", "抽獎中…");
+      return null;
+    });
+    return pending;
+  }
+  function cleared(){
+    const d = ctx.getImageData(0, 0, W, H).data; let n = 0, c = 0;
+    for (let i = 3; i < d.length; i += 160){ n++; if (d[i] === 0) c++; }
+    return c / n;
+  }
+  function check(){ if (!revealed && result && cleared() > .45) revealAll(); }
+  function revealAll(){
+    if (revealed || !result) return;
+    revealed = true; $("tapBtn").hidden = true;
+    cv.style.transition = "opacity .6s"; cv.style.opacity = "0";
+    finishGame(result, 1100);
+  }
+  function scratchAt(p){
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 58; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); const a = lastPt || { x:p.x + .1, y:p.y };
+    ctx.moveTo(a.x, a.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    lastPt = p;
+    if (++moves % 10 === 0) check();
+  }
+  cv.addEventListener("pointerdown", e => {
+    if (!gameReady || revealed) return;
+    drawing = true; lastPt = null;
+    try{ cv.setPointerCapture(e.pointerId); }catch{}
+    ensureDraw(); scratchAt(pos(e));
+  });
+  cv.addEventListener("pointermove", e => { if (drawing) scratchAt(pos(e)); });
+  ["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => { drawing = false; check(); }));
+  return {
+    async autoReveal(){
+      if (!gameReady || revealed) return;
+      if (!result) await ensureDraw();
+      if (result) revealAll();
+    },
+  };
+}
+
+/* 翻牌 */
+function buildFlip(g){
+  g.innerHTML = '<div class="cards">' + [0, 1, 2].map(() => '<button class="card" type="button"><span class="back">?</span><span class="front"></span></button>').join("") + '</div><p class="ghint">憑直覺選一張牌</p>';
+  const cards = [...g.querySelectorAll(".card")];
+  async function pick(card){
+    if (!gameReady || done) return;
+    done = true;
+    cards.forEach(c => c.disabled = true);
+    card.classList.add("wobble");
+    try{
+      const r = await requestDraw();
+      card.classList.remove("wobble");
+      if (!r){ cards.forEach(c => c.disabled = false); return; }
+      card.querySelector(".front").replaceChildren(prizeNode(r.record.prize, "fe"));
+      card.classList.add("flipped");
+      cards.filter(c => c !== card).forEach(c => c.classList.add("dim"));
+      finishGame(r, 1400);
+    }catch(e){
+      card.classList.remove("wobble"); cards.forEach(c => c.disabled = false); gameFail(e);
+    }
+  }
+  cards.forEach(c => c.addEventListener("click", () => pick(c)));
+  return { autoReveal(){ pick(cards[1]); } };
+}
+
+/* 大轉盤：開了「公開機率」時格子大小 = 機率；沒開就平均分 */
+function buildWheel(g){
+  g.innerHTML = '<div class="wheel"><div class="wh-pointer"></div><canvas id="whCanvas" width="640" height="640"></canvas><button class="wh-hub" id="whHub" type="button">GO</button></div>';
+  const cv = $("whCanvas"), ctx = cv.getContext("2d"), C = 320, R = 304;
+  const list = PUBLIC_PRIZES.length ? PUBLIC_PRIZES : [{ title:"神秘好禮", emoji:"🎁" }];
+  const useOdds = SETTINGS.showOdds !== false && list.every(p => p.odds > 0);
+  const total = useOdds ? list.reduce((t, p) => t + p.odds, 0) : list.length;
+  let acc = 0;
+  const segs = list.map(p => { const w = (useOdds ? p.odds : 1) / total * 360; const sgm = { p, start:acc, end:acc + w }; acc += w; return sgm; });
+  const fills = ["#f6e3e1", "#fffdfb", "#db8790", "#e5eff0", "#bd6875", "#fbf3f2"];
+  const dark = new Set(["#db8790", "#bd6875"]);
+  const font = getComputedStyle(document.body).fontFamily;
+  // 獎項名稱開頭都一樣時（例如都是「現金抵用卷…」），轉盤上只寫不同的部分，比較看得清楚
+  const titles = segs.map(sg => String(sg.p.title));
+  let common = "";
+  if (titles.length > 1){
+    while (common.length < titles[0].length && titles.every(t => t.startsWith(titles[0].slice(0, common.length + 1)))) common = titles[0].slice(0, common.length + 1);
+    if (titles.some(t => t.length - common.length < 1)) common = "";
+  }
+  const label = t => String(t).slice(common.length).trim() || String(t);
+  segs.forEach((sg, i) => {
+    let fill = fills[i % fills.length];
+    if (i === segs.length - 1 && i > 0 && fill === fills[0]) fill = fills[2];   // 首尾不同色
+    const a0 = (sg.start - 90) * Math.PI / 180, a1 = (sg.end - 90) * Math.PI / 180;
+    ctx.beginPath(); ctx.moveTo(C, C); ctx.arc(C, C, R, a0, a1); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 4; ctx.stroke();
+    ctx.save(); ctx.translate(C, C); ctx.rotate((sg.start + sg.end) / 2 * Math.PI / 180);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const width = sg.end - sg.start;
+    const arcPx = width * Math.PI / 180 * 250;                 // 外圈這格的寬度（像素）
+    ctx.font = Math.round(Math.min(46, arcPx * .8)) + "px " + font;
+    ctx.fillText(sg.p.emoji || "🎁", 0, -252);
+    // 名稱沿半徑由外往內寫（和一般轉盤一樣），格子太窄就只放圖示
+    let size = Math.min(34, Math.floor(width * Math.PI / 180 * 140 * .8));
+    if (size >= 20){
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = dark.has(fill) ? "#fff" : "#262226";
+      const full = label(sg.p.title);
+      let title = full;
+      ctx.font = `700 ${size}px ${font}`;
+      while (size > 22 && ctx.measureText(title).width > 130){ size -= 2; ctx.font = `700 ${size}px ${font}`; }
+      while (title.length > 1 && ctx.measureText(title + (title === full ? "" : "…")).width > 130) title = title.slice(0, -1);
+      ctx.fillText(title === full ? title : title + "…", 222, 0);
+    }
+    ctx.restore();
+  });
+  ctx.beginPath(); ctx.arc(C, C, R, 0, 7); ctx.strokeStyle = "#fff"; ctx.lineWidth = 8; ctx.stroke();
+
+  let rot = 0, spinning = false, raf = 0;
+  const setRot = d => { rot = d; cv.style.transform = `rotate(${d}deg)`; };
+  function idleSpin(){
+    let lastT = performance.now(), speed = 0;
+    const step = t => {
+      const dt = (t - lastT) / 1000; lastT = t;
+      speed = Math.min(720, speed + 1400 * dt);
+      setRot(rot + speed * dt);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  function landOn(index){
+    cancelAnimationFrame(raf);
+    return new Promise(resolve => {
+      const sg = segs[index];
+      const span = sg.end - sg.start;
+      const target = sg.start + span * (.2 + Math.random() * .6);   // 停在格子中間區域
+      const base = rot % 360;
+      let delta = ((-target - base) % 360 + 360) % 360;
+      delta += 360 * 4;
+      const from = rot, dur = 4200, t0 = performance.now();
+      const ease = x => 1 - Math.pow(1 - x, 3);
+      let finished = false;
+      const end = () => { if (finished) return; finished = true; cancelAnimationFrame(raf); setRot(from + delta); resolve(); };
+      const step = t => {
+        const x = Math.min(1, (t - t0) / dur);
+        setRot(from + delta * ease(x));
+        if (x < 1) raf = requestAnimationFrame(step); else end();
+      };
+      raf = requestAnimationFrame(step);
+      setTimeout(end, dur + 400);   // 動畫被暫停（例如切到別的 App）時也一定會開獎
+    });
+  }
+  async function spin(){
+    if (!gameReady || done || spinning) return;
+    done = true; spinning = true;
+    $("whHub").disabled = true; $("startBtn").disabled = true;
+    $("sub").textContent = "轉呀轉…";
+    idleSpin();
+    try{
+      const r = await requestDraw();
+      if (!r){ cancelAnimationFrame(raf); spinning = false; return; }
+      const p = r.record.prize;
+      let i = segs.findIndex(sg => sg.p.id && sg.p.id === p.id);
+      if (i < 0) i = segs.findIndex(sg => sg.p.title === p.title);
+      if (i >= 0) await landOn(i); else cancelAnimationFrame(raf);
+      $("startBtn").hidden = true;
+      finishGame(r, 600);
+    }catch(e){
+      cancelAnimationFrame(raf); spinning = false;
+      $("whHub").disabled = false; $("startBtn").disabled = false;
+      gameFail(e);
+    }
+  }
+  $("whHub").addEventListener("click", spin);
+  return { autoReveal: spin };
+}
+
 /* ---------- 畫面狀態 ---------- */
 function closed(msg, btn, onClick){
   $("sub").textContent = msg;
@@ -480,6 +772,8 @@ function closed(msg, btn, onClick){
   $("meter").classList.remove("on");
   $("box").classList.remove("idle", "shaking");
   $("box").style.opacity = btn ? "1" : ".45";
+  gameReady = false;
+  $("game").style.opacity = btn ? "1" : ".45";
 }
 
 /* ---------- 綁定 ---------- */
@@ -504,6 +798,8 @@ async function boot(){
 
   renderOdds();
   setupFriendLinks();
+  pickGame();
+  setupGameShell();
 
   if (!isLoggedIn()){ closed("請先用 LINE 登入，才能參加抽獎", "用 LINE 登入", login); return; }
 
@@ -523,6 +819,7 @@ async function boot(){
   if (status.needFriend){ friendGate(status.oaId); return; }
 
   $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;
+  if (GAME !== "shake"){ enableGame(); return; }
   $("startBtn").disabled = false;
   $("startBtn").textContent = "開始搖一搖";
   $("startBtn").onclick = start;

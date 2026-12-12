@@ -77,8 +77,8 @@
   .who{font-size:13px; color:var(--muted)} .who a{color:var(--rose-deep); cursor:pointer}
   [hidden]{display:none !important}
 
-  .tabs{display:flex; gap:6px; margin:4px 0 0}
-  .tabs button{font:inherit; font-size:15px; border:0; background:transparent; color:var(--muted); padding:10px 18px; border-radius:99px; cursor:pointer}
+  .tabs{display:flex; gap:6px; margin:4px 0 0; overflow-x:auto; scrollbar-width:none}
+  .tabs button{white-space:nowrap; flex:none; font:inherit; font-size:15px; border:0; background:transparent; color:var(--muted); padding:10px 18px; border-radius:99px; cursor:pointer}
   .tabs button.on{background:var(--paper); color:var(--rose-deep); font-weight:600; box-shadow:0 2px 10px rgba(189,104,117,.1)}
 
   .redeem{max-width:560px}
@@ -107,6 +107,18 @@
   .pill{display:inline-block; font-size:12px; padding:2px 10px; border-radius:99px; white-space:nowrap}
   .pill.unused{background:#e3f4ea; color:var(--ok)} .pill.used{background:#eee; color:#555} .pill.expired{background:#fdecea; color:var(--danger)}
   .more{display:block; margin:14px auto 0}
+  .btn.sm{font-size:13px; padding:5px 12px}
+  .hint.ok{color:var(--ok)} .hint.err{color:var(--danger)}
+  .mform{display:grid; grid-template-columns:2fr 1fr 1.4fr auto; gap:8px}
+  @media (max-width:720px){ .mform{grid-template-columns:1fr} }
+  .mrow{display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:start; padding:12px 0; border-top:1px solid var(--hairline)}
+  .mrow:first-child{border-top:0}
+  .mwho{display:flex; flex-direction:column; gap:2px; min-width:0}
+  .mwho .hint{margin:0; font-size:12px}
+  .mid{font-size:12px; color:var(--muted); overflow-wrap:anywhere}
+  .role{display:inline-block; font-size:12px; padding:2px 10px; border-radius:99px; background:var(--rose-soft); color:var(--rose-deep); white-space:nowrap}
+  .role.owner{background:var(--rose-deep); color:#fff}
+  .role.staff{background:#eef2ee; color:#4f6b4f}
   .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(179,38,30,.35)}
   .btn.danger:hover{background:#fdecea}
   .rtools .spacer{flex:1}
@@ -150,6 +162,7 @@
     <button type="button" data-tab="redeem">核對兌換碼</button>
     <button type="button" data-tab="records">抽獎紀錄</button>
     <button type="button" data-tab="settings">活動設定</button>
+    <button type="button" data-tab="members">人員名單</button>
   </nav>
 </header>
 
@@ -223,6 +236,32 @@
       <button class="btn plain more" id="moreBtn" hidden>載入更多</button>
     </section>
     <div class="tip" id="tip"></div>
+  </div>
+
+  <div id="tab-members" hidden>
+    <section>
+      <h2>新增人員</h2>
+      <p class="hint">
+        <b>怎麼取得對方的 ID：</b>請對方用 LINE 打開管理頁連結
+        <code class="mono" id="mAdminUrl"></code> <button class="btn plain sm" id="mCopyUrl" type="button">複製連結</button>，
+        畫面會顯示「沒有使用權限」和一組 U 開頭的 ID，請對方按「複製 ID」傳給你，貼到下面就好。
+      </p>
+      <div class="mform">
+        <input id="mId" placeholder="LINE 使用者 ID（U 開頭，共 33 碼）" maxlength="40" autocomplete="off" spellcheck="false">
+        <input id="mName" placeholder="名稱備註（例：小美）" maxlength="20">
+        <select id="mRole" aria-label="身分">
+          <option value="staff">門市人員（只能核對兌換碼）</option>
+          <option value="admin">管理員（可改設定、看紀錄）</option>
+        </select>
+        <button class="btn primary" id="mAddBtn" type="button">加入</button>
+      </div>
+      <p class="hint" id="mMsg" style="margin:8px 0 0"></p>
+    </section>
+    <section>
+      <h2>目前名單</h2>
+      <p class="hint" id="mHint"></p>
+      <div id="mTable"></div>
+    </section>
   </div>
 
   <div id="tab-settings" hidden>
@@ -931,8 +970,73 @@ $("clearBtn").addEventListener("click", clearAll);
 $("moreBtn").addEventListener("click", () => loadList(false));
 $("listQ").addEventListener("input", () => { clearTimeout(listQTimer); listQTimer = setTimeout(() => loadList(true), 300); });
 
+/* ---------- 人員名單 ---------- */
+let membersLoaded = false, myRole = "";
+const ROLE_TEXT = { owner:"主要管理員", admin:"管理員", staff:"門市人員" };
+const ADMIN_URL = `https://liff.line.me/${ADMIN_LIFF_ID}`;
+$("mAdminUrl").textContent = ADMIN_URL;
+$("mCopyUrl").onclick = () => navigator.clipboard.writeText(ADMIN_URL).then(() => $("mCopyUrl").textContent = "已複製 ✓");
+
+function mMsg(text, cls){ $("mMsg").textContent = text || ""; $("mMsg").className = "hint " + (cls || ""); }
+async function loadMembers(){
+  $("mTable").innerHTML = '<p class="hint">載入中…</p>';
+  const r = await api("GET", "/members?t=" + Date.now()).catch(() => null);
+  if (!r || !r.ok){ $("mTable").innerHTML = `<p class="hint">讀取失敗：${esc(((r && r.errors) || ["連線失敗"]).join("、"))}</p>`; return; }
+  membersLoaded = true; myRole = r.myRole;
+  renderMembers(r.members);
+}
+function renderMembers(m){
+  const isOwner = myRole === "owner";
+  $("mRole").querySelector('option[value="admin"]').disabled = !isOwner;
+  if (!isOwner) $("mRole").value = "staff";
+  $("mHint").textContent = isOwner
+    ? "「主要管理員」是伺服器設定的，網頁上不能移除，確保你永遠進得來。新增或移除後約 1 分鐘內生效。"
+    : "你可以新增、移除門市人員；管理員只有主要管理員能變更。新增或移除後約 1 分鐘內生效。";
+  const rows = [
+    ...m.owners.map(x => ({ ...x, role:"owner" })),
+    ...m.admins.map(x => ({ ...x, role:"admin" })),
+    ...m.staff.map(x => ({ ...x, role:"staff" })),
+  ];
+  const canRemove = x => !x.fixed && x.role !== "owner" && (isOwner || x.role === "staff");
+  $("mTable").innerHTML = rows.map(x => `<div class="mrow">
+      <span class="role ${x.role}">${ROLE_TEXT[x.role]}</span>
+      <div class="mwho">
+        <b>${esc(x.name || x.lineName || "（尚未登入過）")}</b>${x.id === me.userId ? ' <span class="hint">（你）</span>' : ""}
+        ${x.name && x.lineName && x.name !== x.lineName ? `<span class="hint">LINE 名稱：${esc(x.lineName)}</span>` : ""}
+        <span class="mono mid">${esc(x.id)}</span>
+        <span class="hint">${x.fixed ? "伺服器設定" : esc((x.addedBy || "") + " 加入" + (x.addedAt ? " · " + new Date(x.addedAt).toLocaleDateString("zh-TW") : ""))}</span>
+      </div>
+      ${canRemove(x) ? `<button class="btn danger sm" data-rm="${esc(x.id)}" data-name="${esc(x.name || x.lineName || x.id)}">移除</button>` : "<span></span>"}
+    </div>`).join("");
+  $("mTable").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => removeMember(b.dataset.rm, b.dataset.name));
+}
+async function addMember(){
+  const id = $("mId").value.trim(), name = $("mName").value.trim(), role = $("mRole").value;
+  if (!/^U[0-9a-f]{32}$/.test(id)){ mMsg("ID 格式不正確：應為 U 開頭、後面 32 個英數字（例：U4af4980629…）", "err"); return; }
+  $("mAddBtn").disabled = true; mMsg("加入中…");
+  try{
+    const r = await api("POST", "/members", { id, name, role });
+    if (!r.ok){ mMsg((r.errors || ["加入失敗"]).join("、"), "err"); return; }
+    $("mId").value = ""; $("mName").value = "";
+    mMsg(`已加入 ${name || id}（${ROLE_TEXT[role]}）✓ 請對方重新打開管理頁`, "ok");
+    renderMembers(r.members);
+  }catch{ mMsg("連線失敗，請稍後再試", "err"); }
+  finally{ $("mAddBtn").disabled = false; }
+}
+async function removeMember(id, name){
+  const self = id === me.userId;
+  if (!confirm(self ? "要把「你自己」移出名單嗎？移除後你將無法再進入管理頁。" : `確定把「${name}」移出名單？移除後對方就不能再進管理頁。`)) return;
+  const r = await api("DELETE", "/members/" + id).catch(() => null);
+  if (!r || !r.ok){ alert("移除失敗：" + ((r && r.errors) || ["連線失敗"]).join("、")); return; }
+  mMsg(`已移除 ${name} ✓`, "ok");
+  renderMembers(r.members);
+  if (self) location.reload();
+}
+$("mAddBtn").addEventListener("click", addMember);
+$("mId").addEventListener("keydown", e => { if (e.key === "Enter") addMember(); });
+
 /* ---------- 分頁 ---------- */
-const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。" };
+const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。" };
 function showTab(name){
   if (!HINTS[name]) name = "redeem";
   if (name !== "redeem" && !(me && me.isAdmin)) name = "redeem";
@@ -940,6 +1044,7 @@ function showTab(name){
   $("bar").hidden = name !== "settings";
   $("headHint").textContent = HINTS[name];
   if (name === "records" && !recordsLoaded) loadRecords();
+  if (name === "members" && !membersLoaded) loadMembers();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -972,7 +1077,7 @@ async function boot(){
   }
   if (!me.ok){ gate("發生錯誤", (me.errors || []).join("、")); return; }
   if (!me.isStaff){
-    gate("沒有使用權限", `${me.name || "這個 LINE 帳號"} 還不在管理員或門市人員名單內。請把下面這組 ID 交給網站管理者加入名單：`, {
+    gate("沒有使用權限", `${me.name || "這個 LINE 帳號"} 還不在管理員或門市人員名單內。請按「複製 ID」把下面這組 ID 傳給管理員，由管理員在「人員名單」加入：`, {
       code: me.userId, btn: "複製 ID",
       onClick: () => navigator.clipboard.writeText(me.userId).then(() => $("gateBtn").textContent = "已複製 ✓"),
     });
@@ -980,7 +1085,7 @@ async function boot(){
   }
 
   $("gate").hidden = true; $("app").hidden = false;
-  $("who").innerHTML = ` · 目前登入：${esc(me.name || me.userId)}` + (me.isAdmin ? "" : "（門市人員）") + (DEV ? "（本機測試）" : ` <a id="logout">登出</a>`);
+  $("who").innerHTML = ` · 目前登入：${esc(me.name || me.userId)}` + (me.isOwner ? "" : me.isAdmin ? "（管理員）" : "（門市人員）") + (DEV ? "（本機測試）" : ` <a id="logout">登出</a>`);
   if (!DEV) $("logout").onclick = () => { liff.logout(); location.reload(); };
 
   if (!me.isAdmin){ showTab("redeem"); return; }   // 門市人員只能核對兌換碼

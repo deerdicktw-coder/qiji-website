@@ -70,6 +70,12 @@
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
   .debug{position:fixed; top:6px; left:6px; font:11px/1.4 ui-monospace,Consolas,monospace; background:rgba(0,0,0,.7); color:#9f9; padding:6px 8px; border-radius:6px; white-space:pre; z-index:9}
+  .friend{display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:9px 18px; border-radius:99px;
+          background:#06c755; color:#fff; font-size:14px; font-weight:600; text-decoration:none; box-shadow:0 4px 12px rgba(6,199,85,.25)}
+  .friend[hidden]{display:none}
+  .friend:active{transform:scale(.97)}
+  .friend svg{width:18px; height:18px; flex:none}
+  .result .friend{margin:10px auto 0}
   .odds{width:100%; max-width:340px; margin-top:18px; background:var(--paper); border-radius:14px; padding:4px 16px; box-shadow:0 2px 10px rgba(189,104,117,.08); font-size:14px}
   .odds summary{cursor:pointer; padding:10px 0; color:var(--rose-deep); font-weight:600; list-style:none; text-align:center}
   .odds summary::-webkit-details-marker{display:none}
@@ -101,9 +107,12 @@
       <div class="code" id="rCode"></div>
       <div class="deadline" id="rDeadline"></div>
       <button class="btn" id="sendBtn">傳到聊天室並領取</button>
+      <a class="friend" data-friend href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>加入好友，預約更方便</a>
       <button class="btn ghost" id="closeBtn">關閉</button>
     </div>
   </div>
+
+  <a class="friend" id="friendLink" data-friend href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>加入官方帳號好友，優惠不漏接</a>
 
   <details class="odds" id="odds" hidden>
     <summary>獎項與機率</summary>
@@ -343,6 +352,7 @@ async function reveal(){
 }
 
 function showResult(record, celebrate){
+  $("friendLink").hidden = true;   // 結果卡裡已有加入好友按鈕
   const { prize, code, deadline } = record;
   currentPrize = { prize, code, deadline };
   $("box").style.display = "none";
@@ -394,16 +404,28 @@ async function sendToChat(){
 /* ---------- 好友限定 ---------- */
 function friendGate(oaId){
   done = false;
+  $("friendLink").hidden = true;
   $("result").classList.remove("on");
   $("box").style.display = "";
   closed("這個活動限官方帳號好友參加，加入好友後就能抽獎 💕", "加入好友", () => {
-    const url = "https://line.me/R/ti/p/" + encodeURIComponent(oaId || SETTINGS.oaId || "");
-    if (liffReady && liff.isInClient()) liff.openWindow({ url, external: false }); else window.open(url, "_blank");
+    openFriend(oaId);
   });
   $("tapBtn").hidden = false;
   $("tapBtn").classList.add("ghost");
   $("tapBtn").textContent = "我已經加入好友了，重新檢查";
   $("tapBtn").onclick = () => location.reload();
+}
+
+/* ---------- 加入好友按鈕 ---------- */
+const OA_ID_DEFAULT = "@qiji";
+function friendUrl(oaId){ return "https://line.me/R/ti/p/" + encodeURIComponent(oaId || SETTINGS.oaId || OA_ID_DEFAULT); }
+function openFriend(oaId){
+  const url = friendUrl(oaId);
+  if (liffReady && liff.isInClient()) liff.openWindow({ url, external: false }); else window.open(url, "_blank");
+}
+document.querySelectorAll("[data-friend]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); openFriend(); }));
+function setupFriendLinks(){
+  document.querySelectorAll("[data-friend]").forEach(a => a.href = friendUrl());
 }
 
 /* ---------- 獎項與機率 ---------- */
@@ -458,6 +480,7 @@ async function boot(){
   $("foot").textContent = (end ? `活動期間至 ${fmtDate(end)} · ` : "") + (SETTINGS.foot || "");
 
   renderOdds();
+  setupFriendLinks();
 
   if (!isLoggedIn()){ closed("請先用 LINE 登入，才能參加抽獎", "用 LINE 登入", login); return; }
 

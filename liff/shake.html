@@ -180,6 +180,7 @@ async function initLiff(){
   if (typeof liff === "undefined") throw new Error("LINE 元件載入失敗，請重新整理");
   await liff.init({ liffId: LIFF_ID });
   liffReady = true;
+  if (liff.isLoggedIn() && tokenExpired() && autoRelogin(loginUrl())) return new Promise(() => {});   // 跳轉中，不往下執行
   if (liff.isLoggedIn()){
     const p = await liff.getProfile().catch(() => null);
     if (p) profileName = p.displayName;
@@ -189,10 +190,29 @@ const isLoggedIn = () => IS_LOCAL || (liffReady && liff.isLoggedIn());
 const getToken = () => IS_LOCAL ? "token-" + (params.get("as") || "guest") : liff.getIDToken();
 // 好友限定時，Worker 用 access token 向 LINE 確認是否為官方帳號好友
 const getAccessToken = () => IS_LOCAL ? "at-" + (params.get("as") || "guest") : (liff.getAccessToken() || "");
+// LINE 的 ID token 只有效 1 小時；在一般瀏覽器裡 LIFF 會一直沿用舊的，必須先登出再登入才拿得到新的
+const RELOGIN_KEY = "qiji-relogin-at";
+function tokenExpired(){
+  const d = liff.getDecodedIDToken();
+  return !d || d.exp * 1000 < Date.now() + 60_000;
+}
+function freshLogin(redirectUri){
+  if (liff.isInClient()) return location.reload();          // LINE App 內重開頁面就會拿到新的
+  if (liff.isLoggedIn()) liff.logout();
+  liff.login({ redirectUri });
+}
+// 自動重新登入，但 30 秒內不重複，避免出問題時無限跳轉
+function autoRelogin(redirectUri){
+  const last = Number(sessionStorage.getItem(RELOGIN_KEY) || 0);
+  if (Date.now() - last < 30_000) return false;
+  sessionStorage.setItem(RELOGIN_KEY, String(Date.now()));
+  freshLogin(redirectUri);
+  return true;
+}
+function loginUrl(){ const url = new URL(location.href); url.searchParams.delete("reset"); return url.toString(); }
 function login(){
   if (IS_LOCAL) return location.reload();
-  const url = new URL(location.href); url.searchParams.delete("reset");
-  liff.login({ redirectUri: url.toString() });
+  if (liff.isLoggedIn()) freshLogin(loginUrl()); else liff.login({ redirectUri: loginUrl() });
 }
 
 /* ---------- 呼叫 Worker ---------- */
@@ -201,7 +221,10 @@ async function api(method, path, ms = 10000){
   try{
     const res = await fetch(API + path, { method, headers: { "Authorization": "Bearer " + getToken(), "X-Line-Access-Token": getAccessToken() }, signal: ctrl.signal, cache: "no-store" });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401){ login(); throw new Error("登入已過期，正在重新登入…"); }
+    if (res.status === 401){
+      if (!IS_LOCAL && autoRelogin(loginUrl())) throw new Error("登入已過期，正在重新登入…");
+      throw new Error("登入已過期，請關閉頁面後重新開啟");
+    }
     if (!res.ok || !data.ok) throw new Error((data.errors && data.errors[0]) || "伺服器忙碌中，請稍後再試");
     return data;
   }catch(e){

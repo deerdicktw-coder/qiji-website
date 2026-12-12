@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "title": "搖一搖抽好禮",
+    "sub": "每天一次機會，搖動手機抽專屬優惠",
+    "start": "",
+    "end": "",
+    "foot": "優惠以門市公告為準",
+    "chatEnd": "我想預約使用！",
+    "shakes": 6,
+    "threshold": 22
+  },
+  "prizes": [
+    {
+      "id": "WAX90",
+      "enabled": true,
+      "weight": 30,
+      "emoji": "✨",
+      "title": "熱蠟除毛 9 折",
+      "desc": "單次熱蠟除毛療程享 9 折",
+      "validity": "7"
+    },
+    {
+      "id": "FACIAL",
+      "enabled": true,
+      "weight": 25,
+      "emoji": "🌸",
+      "title": "臉部保養加購 8 折",
+      "desc": "任一臉部療程加購項目享 8 折",
+      "validity": "14"
+    },
+    {
+      "id": "POINT50",
+      "enabled": true,
+      "weight": 30,
+      "emoji": "💎",
+      "title": "會員點數 +50",
+      "desc": "到店出示此訊息，由服務人員為您加點",
+      "validity": "30"
+    },
+    {
+      "id": "MASSAGE",
+      "enabled": true,
+      "weight": 12,
+      "emoji": "💆",
+      "title": "肩頸按摩加碼 10 分鐘",
+      "desc": "本次療程免費加贈肩頸放鬆 10 分鐘",
+      "validity": "14"
+    },
+    {
+      "id": "JACKPOT",
+      "enabled": true,
+      "weight": 3,
+      "emoji": "🎉",
+      "title": "指定療程免費體驗",
+      "desc": "大獎！請直接傳到聊天室，由專人與您約時間",
+      "validity": "30"
+    }
+  ],
+  "updatedAt": "2026-12-12T01:06:05.449Z"
+}

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<title>搖一搖抽好禮｜設定</title>
+<style>
+  :root{
+    --canvas:#fbf3f2; --paper:#fffdfb; --ink:#262226; --muted:#6f6668;
+    --rose:#db8790; --rose-deep:#bd6875; --rose-soft:#f6e3e1; --blue-soft:#e5eff0;
+    --hairline:rgba(38,34,38,.12); --danger:#b3261e; --ok:#2e7d4f;
+    --sans:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+    --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:var(--sans); color:var(--ink); background:var(--canvas); font-size:15px; padding-bottom:110px}
+  header{padding:28px 24px 8px; max-width:1100px; margin:0 auto}
+  header h1{font-family:var(--serif); font-size:26px; margin:0 0 4px}
+  header p{margin:0; color:var(--muted); font-size:14px}
+  main{max-width:1100px; margin:0 auto; padding:8px 24px}
+  section{background:var(--paper); border-radius:16px; padding:22px 24px; margin:18px 0; box-shadow:0 2px 10px rgba(189,104,117,.08)}
+  section h2{font-size:17px; margin:0 0 4px}
+  section .hint{color:var(--muted); font-size:13px; margin:0 0 16px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 20px}
+  label.f{display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted)}
+  label.f.wide{grid-column:1/-1}
+  input,select{font:inherit; color:var(--ink); background:#fff; border:1px solid var(--hairline); border-radius:8px; padding:8px 10px; min-width:0}
+  input:focus,select:focus{outline:2px solid var(--rose); outline-offset:-1px; border-color:transparent}
+  input[type=checkbox]{width:18px; height:18px; accent-color:var(--rose-deep)}
+  input[type=range]{accent-color:var(--rose-deep); padding:0; border:0}
+  .clear{font-size:12px; color:var(--rose-deep); cursor:pointer; background:none; border:0; padding:0; align-self:flex-start}
+
+  table{width:100%; border-collapse:collapse}
+  th{font-size:12px; color:var(--muted); font-weight:500; text-align:left; padding:0 6px 8px; white-space:nowrap}
+  td{padding:6px; vertical-align:middle; border-top:1px solid var(--hairline)}
+  tr.off td:not(.keep){opacity:.4}
+  td input{width:100%}
+  .c-on{width:44px; text-align:center}
+  .c-emoji{width:64px} .c-emoji input{text-align:center; font-size:20px; padding:4px}
+  .c-id{width:120px} .c-id input{font-family:ui-monospace,Consolas,monospace; text-transform:uppercase}
+  .c-title{width:22%} .c-weight{width:120px} .c-valid{width:200px} .c-act{width:96px; white-space:nowrap}
+  .pct{font-size:12px; color:var(--rose-deep); margin-top:3px; display:block}
+  .valid{display:flex; gap:6px} .valid select{flex:0 0 84px} .valid input{flex:1}
+  .icon{background:none; border:0; cursor:pointer; font-size:15px; padding:4px 6px; border-radius:6px; color:var(--muted)}
+  .icon:hover{background:var(--rose-soft); color:var(--ink)}
+  .icon.del:hover{color:var(--danger)}
+  .icon:disabled{opacity:.25; cursor:default; background:none}
+  .add{margin-top:12px; font:inherit; font-size:14px; background:var(--rose-soft); color:var(--rose-deep); border:0; border-radius:99px; padding:8px 18px; cursor:pointer}
+  .total{float:right; font-size:13px; color:var(--muted)}
+
+  .slider{display:flex; flex-direction:column; gap:6px}
+  .slider .row{display:flex; justify-content:space-between; font-size:12px; color:var(--muted)}
+  .slider b{color:var(--ink); font-size:15px}
+
+  .bar{position:fixed; left:0; right:0; bottom:0; background:rgba(255,253,251,.96); backdrop-filter:blur(6px); border-top:1px solid var(--hairline); padding:14px 24px; z-index:5}
+  .bar .in{max-width:1100px; margin:0 auto; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .status{flex:1; font-size:13px; color:var(--muted); min-width:200px}
+  .status.dirty{color:var(--rose-deep)} .status.ok{color:var(--ok)} .status.err{color:var(--danger)}
+  .btn{font:inherit; font-size:15px; font-weight:600; border:0; border-radius:99px; padding:11px 22px; cursor:pointer}
+  .btn.primary{background:var(--rose-deep); color:#fff}
+  .btn.secondary{background:var(--rose-soft); color:var(--rose-deep)}
+  .btn.plain{background:transparent; color:var(--ink); border:1px solid var(--hairline)}
+  .btn:disabled{opacity:.5; cursor:default}
+
+  .errors{background:#fdecea; color:var(--danger); border-radius:12px; padding:12px 18px; margin:18px 0; display:none; font-size:14px}
+  .errors.on{display:block} .errors ul{margin:6px 0 0; padding-left:20px}
+
+  .gate{max-width:520px; margin:60px auto; background:var(--paper); border-radius:16px; padding:28px; text-align:center; box-shadow:0 2px 10px rgba(189,104,117,.08)}
+  .gate h2{font-family:var(--serif); margin:0 0 10px}
+  .gate p{color:var(--muted); line-height:1.7; margin:0 0 14px}
+  .gate code{display:block; font-family:ui-monospace,Consolas,monospace; background:var(--blue-soft); border-radius:8px; padding:10px; word-break:break-all; margin:0 0 14px; color:var(--ink)}
+  .who{font-size:13px; color:var(--muted)} .who a{color:var(--rose-deep); cursor:pointer}
+  [hidden]{display:none !important}
+  @media (max-width:820px){
+    thead{display:none}
+    table, tbody, tr, td{display:block; width:100% !important}
+    tr{border-top:1px solid var(--hairline); padding:10px 0; display:grid; grid-template-columns:44px 64px 1fr; gap:6px}
+    td{border:0; padding:2px}
+    td.c-title, td.c-desc, td.c-weight, td.c-valid, td.c-act{grid-column:1/-1}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>搖一搖抽好禮｜設定</h1>
+  <p>改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。<span class="who" id="who"></span></p>
+</header>
+
+<div class="gate" id="gate">
+  <h2 id="gateTitle">載入中…</h2>
+  <p id="gateText">正在確認 LINE 登入狀態</p>
+  <code id="gateCode" hidden></code>
+  <button class="btn secondary" id="gateBtn" hidden></button>
+</div>
+
+<main id="app" hidden>
+  <div class="errors" id="errors"></div>
+
+  <section>
+    <h2>活動內容</h2>
+    <p class="hint">日期空白代表不限制。結束日當天仍可抽獎。</p>
+    <div class="grid">
+      <label class="f">活動標題<input id="s-title" maxlength="20"></label>
+      <label class="f">標題下方說明<input id="s-sub" maxlength="40"></label>
+      <label class="f">活動開始日<input type="date" id="s-start"><button type="button" class="clear" data-clear="s-start">清除（不限）</button></label>
+      <label class="f">活動結束日<input type="date" id="s-end"><button type="button" class="clear" data-clear="s-end">清除（不限）</button></label>
+      <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
+      <label class="f">傳到聊天室訊息的最後一句<input id="s-chatEnd" maxlength="40"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>獎項 <span class="total" id="total"></span></h2>
+    <p class="hint">「機率」是相對權重，系統會自動換算成百分比。代碼會出現在兌換碼開頭，方便門市辨識（例：WAX90-1212AB3C）。使用期限可選「抽中後幾天內」或「指定日期前」。</p>
+    <table>
+      <thead><tr>
+        <th class="c-on">啟用</th><th class="c-emoji">圖示</th><th class="c-id">代碼</th>
+        <th class="c-title">獎項名稱</th><th class="c-desc">說明</th><th class="c-weight">機率</th>
+        <th class="c-valid">使用期限</th><th class="c-act"></th>
+      </tr></thead>
+      <tbody id="prizes"></tbody>
+    </table>
+    <button type="button" class="add" id="addPrize">＋ 新增獎項</button>
+  </section>
+
+  <section>
+    <h2>搖晃手感</h2>
+    <p class="hint">建議實際用手機測試後再微調。</p>
+    <div class="grid">
+      <div class="slider">
+        <div class="row"><span>大約要甩幾下才開獎</span><b id="v-shakes"></b></div>
+        <input type="range" id="s-shakes" min="2" max="30" step="1">
+        <div class="row"><span>很快開獎</span><span>要搖很久</span></div>
+      </div>
+      <div class="slider">
+        <div class="row"><span>每一下要多用力</span><b id="v-threshold"></b></div>
+        <input type="range" id="s-threshold" min="8" max="60" step="1">
+        <div class="row"><span>輕輕晃就算</span><span>要用力甩</span></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="bar" id="bar" hidden><div class="in">
+  <div class="status" id="status">載入中…</div>
+  <button class="btn plain" id="previewBtn">預覽</button>
+  <button class="btn primary" id="saveBtn">儲存（立即生效）</button>
+</div></div>
+
+<script>
+/* =========================================================
+ * 設定區
+ * ========================================================= */
+// 設定頁專用的 LIFF app（和抽獎頁同一個 LINE Login channel，Endpoint 指向這個 admin.html）
+const ADMIN_LIFF_ID = "2013139763-xnDnBDUN";
+const WORKER_URL = "https://qiji-shake.deerdick-tw.workers.dev";
+
+// 本機測試：http://127.0.0.1:8765/liff/admin.html?dev=admin（搭配 shake-worker 的 npm run dev）
+const DEV = ["127.0.0.1", "localhost"].includes(location.hostname) ? new URLSearchParams(location.search).get("dev") : null;
+const API = DEV ? "http://127.0.0.1:8787" : WORKER_URL;
+const DRAFT_KEY = "qiji-shake-admin-draft";
+
+const DEFAULT_CONFIG = {
+  settings: {
+    title: "搖一搖抽好禮", sub: "每天一次機會，搖動手機抽專屬優惠",
+    start: "", end: "", foot: "優惠以門市公告為準", chatEnd: "我想預約使用！",
+    shakes: 6, threshold: 22,
+  },
+  prizes: [
+    { id:"WAX90",   enabled:true, weight:30, emoji:"✨", title:"熱蠟除毛 9 折",        desc:"單次熱蠟除毛療程享 9 折",           validity:"7" },
+    { id:"FACIAL",  enabled:true, weight:25, emoji:"🌸", title:"臉部保養加購 8 折",    desc:"任一臉部療程加購項目享 8 折",        validity:"14" },
+    { id:"POINT50", enabled:true, weight:30, emoji:"💎", title:"會員點數 +50",         desc:"到店出示此訊息，由服務人員為您加點", validity:"30" },
+    { id:"MASSAGE", enabled:true, weight:12, emoji:"💆", title:"肩頸按摩加碼 10 分鐘", desc:"本次療程免費加贈肩頸放鬆 10 分鐘",   validity:"14" },
+    { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
+  ],
+};
+const S_KEYS = ["title","sub","start","end","foot","chatEnd","shakes","threshold"];
+const $ = id => document.getElementById(id);
+let prizes = [], dirty = false, busy = false;
+
+/* ---------- 狀態列 ---------- */
+function setStatus(text, cls = ""){ const s = $("status"); s.textContent = text; s.className = "status " + cls; }
+function markDirty(){ dirty = true; setStatus("有尚未儲存的修改", "dirty"); }
+function showErrors(list){
+  const box = $("errors");
+  if (!list || !list.length){ box.classList.remove("on"); box.innerHTML = ""; return; }
+  box.innerHTML = "<b>請先修正以下問題：</b><ul>" + list.map(e => `<li>${esc(e)}</li>`).join("") + "</ul>";
+  box.classList.add("on"); box.scrollIntoView({ behavior:"smooth", block:"center" });
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+/* ---------- 活動設定 ---------- */
+function fillSettings(s){
+  for (const k of S_KEYS) $("s-" + k).value = s[k] ?? "";
+  updateSliders();
+}
+function readSettings(){
+  const s = {};
+  for (const k of S_KEYS) s[k] = $("s-" + k).value.trim();
+  s.shakes = Number(s.shakes); s.threshold = Number(s.threshold);
+  return s;
+}
+function updateSliders(){
+  $("v-shakes").textContent = $("s-shakes").value + " 下";
+  $("v-threshold").textContent = $("s-threshold").value;
+}
+
+/* ---------- 獎項表格 ---------- */
+function validityMode(v){ v = String(v || ""); return !v ? "none" : /^\d+$/.test(v) ? "days" : "date"; }
+
+function renderPrizes(){
+  const total = prizes.reduce((s,p) => s + (p.enabled && p.weight > 0 ? Number(p.weight) : 0), 0);
+  $("total").textContent = `啟用 ${prizes.filter(p => p.enabled && p.weight > 0).length} 項 · 權重合計 ${+total.toFixed(2)}`;
+  $("prizes").innerHTML = prizes.map((p, i) => {
+    const mode = validityMode(p.validity);
+    const pct = p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—";
+    return `<tr class="${p.enabled ? "" : "off"}" data-i="${i}">
+      <td class="c-on keep"><input type="checkbox" data-k="enabled" ${p.enabled ? "checked" : ""} title="啟用"></td>
+      <td class="c-emoji"><input data-k="emoji" value="${esc(p.emoji || "")}" maxlength="4"></td>
+      <td class="c-id"><input data-k="id" value="${esc(p.id)}" maxlength="12" placeholder="例：WAX90"></td>
+      <td class="c-title"><input data-k="title" value="${esc(p.title)}" maxlength="24" placeholder="獎項名稱"></td>
+      <td class="c-desc"><input data-k="desc" value="${esc(p.desc || "")}" maxlength="60" placeholder="使用說明"></td>
+      <td class="c-weight"><input type="number" data-k="weight" value="${esc(p.weight)}" min="0" step="1"><span class="pct">實際機率 ${pct}</span></td>
+      <td class="c-valid"><div class="valid">
+        <select data-k="vmode">
+          <option value="none" ${mode==="none"?"selected":""}>不限</option>
+          <option value="days" ${mode==="days"?"selected":""}>幾天內</option>
+          <option value="date" ${mode==="date"?"selected":""}>指定日</option>
+        </select>
+        ${mode === "days" ? `<input type="number" data-k="validity" value="${esc(p.validity)}" min="1" step="1" placeholder="天數">`
+          : mode === "date" ? `<input type="date" data-k="validity" value="${esc(p.validity)}">` : ""}
+      </div></td>
+      <td class="c-act keep">
+        <button type="button" class="icon" data-act="up" title="上移" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button type="button" class="icon" data-act="down" title="下移" ${i === prizes.length - 1 ? "disabled" : ""}>↓</button>
+        <button type="button" class="icon del" data-act="del" title="刪除">✕</button>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+$("prizes").addEventListener("input", e => {
+  const el = e.target, tr = el.closest("tr"); if (!tr) return;
+  const p = prizes[tr.dataset.i], k = el.dataset.k;
+  if (k === "enabled") p.enabled = el.checked;
+  else if (k === "weight") p.weight = el.value === "" ? 0 : Number(el.value);
+  else if (k === "id") p.id = el.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  else if (k === "vmode"){
+    p.validity = el.value === "none" ? "" : el.value === "days" ? "7" : (new Date(Date.now() + 30*864e5)).toLocaleDateString("sv");
+  }
+  else if (k) p[k] = el.value;
+  markDirty();
+  // 只有影響顯示的欄位才重畫，避免輸入時游標跳走
+  if (["enabled","weight","vmode"].includes(k)) renderPrizes();
+  if (k === "id" && el.value !== p.id){ const pos = el.selectionStart; el.value = p.id; el.setSelectionRange(pos, pos); }
+});
+$("prizes").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const i = Number(b.closest("tr").dataset.i), act = b.dataset.act;
+  if (act === "del"){
+    if (!confirm(`確定刪除「${prizes[i].title || "這個獎項"}」？`)) return;
+    prizes.splice(i, 1);
+  }else{
+    const j = act === "up" ? i - 1 : i + 1;
+    [prizes[i], prizes[j]] = [prizes[j], prizes[i]];
+  }
+  markDirty(); renderPrizes();
+});
+$("addPrize").addEventListener("click", () => {
+  let n = prizes.length + 1; while (prizes.some(p => p.id === "PRIZE" + n)) n++;
+  prizes.push({ id:"PRIZE" + n, enabled:true, weight:10, emoji:"🎁", title:"", desc:"", validity:"7" });
+  markDirty(); renderPrizes();
+  const rows = $("prizes").querySelectorAll("tr"); rows[rows.length - 1].querySelector('[data-k="title"]').focus();
+});
+
+/* ---------- 其他輸入 ---------- */
+document.querySelectorAll("main section .grid input").forEach(el => {
+  el.addEventListener("input", () => { if (el.type === "range") updateSliders(); markDirty(); });
+});
+document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => { $(b.dataset.clear).value = ""; markDirty(); }));
+
+/* ---------- 存檔 / 發布 ---------- */
+function collect(){
+  return {
+    settings: readSettings(),
+    prizes: prizes.map(p => ({
+      id: p.id, enabled: !!p.enabled, weight: Number(p.weight) || 0,
+      emoji: (p.emoji || "").trim(), title: (p.title || "").trim(), desc: (p.desc || "").trim(),
+      validity: String(p.validity || "").trim(),
+    })),
+    updatedAt: new Date().toISOString(),
+  };
+}
+function setBusy(b){ busy = b; ["saveBtn","previewBtn"].forEach(id => $(id).disabled = b); }
+
+/* ---------- LINE 登入與 API ---------- */
+function getToken(){
+  if (DEV) return "token-" + DEV;
+  return liff.getIDToken();
+}
+function relogin(){
+  // 重新登入會離開頁面，先把尚未儲存的內容暫存起來，回來後自動還原
+  if (dirty) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(collect()));
+  if (DEV) return location.reload();
+  liff.login({ redirectUri: location.href.split("#")[0] });
+}
+async function api(method, path, body){
+  const res = await fetch(API + path, {
+    method,
+    headers: { "Authorization": "Bearer " + getToken(), ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({ ok:false, errors:["伺服器沒有回應，請稍後再試"] }));
+  data.status = res.status;
+  return data;
+}
+
+async function save(){
+  setBusy(true); setStatus("儲存中…"); showErrors();
+  try{
+    const r = await api("PUT", "/config", collect());
+    if (r.status === 401){
+      setStatus("登入已過期", "err");
+      if (confirm("LINE 登入已過期，要重新登入嗎？\n目前修改的內容會暫存，登入後自動帶回來。")) relogin();
+      return false;
+    }
+    if (!r.ok){ showErrors(r.errors); setStatus("儲存失敗", "err"); return false; }
+    dirty = false; sessionStorage.removeItem(DRAFT_KEY);
+    setStatus(`已儲存 ✓ ${new Date(r.config.updatedAt).toLocaleTimeString("zh-TW")}，約 1 分鐘內生效`, "ok");
+    return true;
+  }catch(e){ showErrors(["連線失敗，請確認網路後再試"]); setStatus("儲存失敗", "err"); return false; }
+  finally{ setBusy(false); }
+}
+
+async function preview(){
+  if (dirty && !(await save())) return;
+  window.open("shake.html?reset=1" + (DEV ? "&debug=1" : ""), "shake-preview");
+}
+
+$("saveBtn").addEventListener("click", save);
+$("previewBtn").addEventListener("click", preview);
+window.addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "s"){ e.preventDefault(); if (!busy) save(); } });
+
+/* ---------- 載入 ---------- */
+function gate(title, text, { code, btn, onClick } = {}){
+  $("gate").hidden = false; $("app").hidden = true; $("bar").hidden = true;
+  $("gateTitle").textContent = title; $("gateText").textContent = text;
+  $("gateCode").hidden = !code; $("gateCode").textContent = code || "";
+  $("gateBtn").hidden = !btn; $("gateBtn").textContent = btn || "";
+  $("gateBtn").onclick = onClick || null;
+}
+
+async function boot(){
+  if (!DEV){
+    if (!ADMIN_LIFF_ID){ gate("尚未設定", "admin.html 裡的 ADMIN_LIFF_ID 還是空的。"); return; }
+    try{ await liff.init({ liffId: ADMIN_LIFF_ID }); }
+    catch(e){ gate("LINE 初始化失敗", String(e.message || e)); return; }
+    if (!liff.isLoggedIn()){ gate("請先登入", "使用 LINE 帳號登入後才能編輯設定。", { btn:"用 LINE 登入", onClick: relogin }); return; }
+  }
+
+  let me;
+  try{ me = await api("GET", "/whoami"); }
+  catch{ gate("連線失敗", "無法連到設定伺服器，請稍後重新整理。"); return; }
+  if (me.status === 401){ gate("登入已過期", "請重新登入。", { btn:"重新登入", onClick: relogin }); return; }
+  if (!me.ok){ gate("發生錯誤", (me.errors || []).join("、")); return; }
+  if (!me.isAdmin){
+    gate("沒有編輯權限", `${me.name || "這個 LINE 帳號"} 還不在管理員名單內。請把下面這組 ID 交給網站管理者加入名單：`, {
+      code: me.userId, btn: "複製 ID",
+      onClick: () => navigator.clipboard.writeText(me.userId).then(() => $("gateBtn").textContent = "已複製 ✓"),
+    });
+    return;
+  }
+
+  let cfg = null;
+  try{
+    const r = await fetch(API + "/config?t=" + Date.now(), { cache:"no-store" }).then(r => r.json());
+    cfg = r.config;
+    if (!cfg) cfg = await fetch("shake-config.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  }catch{}
+
+  const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
+  const base = draft || cfg || DEFAULT_CONFIG;
+  fillSettings({ ...DEFAULT_CONFIG.settings, ...(base.settings || {}) });
+  prizes = (base.prizes || []).map(p => ({ enabled:true, ...p }));
+  renderPrizes();
+
+  $("gate").hidden = true; $("app").hidden = false; $("bar").hidden = false;
+  $("who").innerHTML = ` · 目前登入：${esc(me.name || me.userId)}` + (DEV ? "（本機測試）" : ` <a id="logout">登出</a>`);
+  if (!DEV) $("logout").onclick = () => { liff.logout(); location.reload(); };
+
+  if (draft){ dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty"); }
+  else if (cfg && cfg.updatedAt) setStatus(`目前設定：${new Date(cfg.updatedAt).toLocaleString("zh-TW")}` + (cfg.updatedBy ? ` 由 ${cfg.updatedBy} 更新` : ""));
+  else setStatus("目前使用預設值，修改後按「儲存」即生效");
+}
+boot();
+</script>
+</body>
+</html>

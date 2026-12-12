@@ -145,12 +145,62 @@
   .rcard dl{display:grid; grid-template-columns:96px 1fr; gap:6px 10px; margin:0 0 16px; font-size:14px}
   .rcard dt{color:var(--muted)} .rcard dd{margin:0; word-break:break-all}
   .rcard .acts{display:flex; gap:8px; flex-wrap:wrap}
+  .mob{display:none}
+  .onl{display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer}
+
+  /* ---------- 手機版 ---------- */
   @media (max-width:820px){
-    thead{display:none}
-    table, tbody, tr, td{display:block; width:100% !important}
-    tr{border-top:1px solid var(--hairline); padding:10px 0; display:grid; grid-template-columns:44px 64px 1fr; gap:6px}
-    td{border:0; padding:2px}
-    td.c-title, td.c-desc, td.c-weight, td.c-valid, td.c-act{grid-column:1/-1}
+    /* 獎項編輯表 → 一個獎項一張卡片，欄位上方有標籤 */
+    .ptable thead{display:none}
+    .ptable, .ptable tbody, .ptable tr, .ptable td{display:block; width:100% !important}
+    .ptable tr{display:grid; grid-template-columns:auto 56px 1fr; gap:8px 8px; align-items:center;
+               background:#fff; border:1px solid var(--hairline); border-radius:12px; padding:12px; margin-top:10px}
+    .ptable td{border:0; padding:0}
+    .ptable td.c-title, .ptable td.c-desc, .ptable td.c-weight, .ptable td.c-valid{grid-column:1/-1}
+    .ptable td[data-label]::before{content:attr(data-label); display:block; font-size:12px; color:var(--muted); margin-bottom:4px}
+    .ptable td.c-act{grid-column:1/-1; display:flex; justify-content:flex-end; gap:4px; border-top:1px dashed var(--hairline); padding-top:8px}
+    .ptable .c-on, .ptable .c-emoji{width:auto !important}
+    .ptable .onl{justify-content:flex-start; font-size:13px; color:var(--muted); white-space:nowrap}
+    .mob{display:inline}
+    .ptable .icon{min-width:40px; min-height:36px; font-size:16px; border:1px solid var(--hairline); background:#fff}
+    .ptable .icon.del{color:var(--danger)}
+    .ptable .valid select{flex:0 0 110px}
+
+    /* 資料表（抽獎紀錄）→ 左右滑動，不擠成直排 */
+    table.data{display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; white-space:nowrap}
+    table.data td, table.data th{padding:8px 10px}
+  }
+  @media (max-width:600px){
+    body{font-size:15px; padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+    header{padding:16px 14px 4px}
+    header h1{font-size:21px}
+    header p{font-size:12px; line-height:1.6}
+    main{padding:4px 10px}
+    section{padding:16px 14px; margin:12px 0; border-radius:14px}
+    .grid{grid-template-columns:1fr; gap:12px}
+    /* iPhone 輸入框小於 16px 會自動放大畫面，統一 16px */
+    input, select{font-size:16px; padding:10px 12px}
+    .tabs{margin:8px -14px 0; padding:0 14px}
+    .tabs button{padding:9px 14px; font-size:14px}
+
+    /* 底部儲存列：狀態一行、按鈕並排 */
+    .bar{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+    .bar .in{display:grid; grid-template-columns:auto 1fr; gap:6px 8px}
+    .bar .status{grid-column:1/-1; min-width:0; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .bar .btn{padding:11px 16px}
+
+    /* 工具列按鈕縮小並排 */
+    .rtools{gap:6px}
+    .rtools select, .plans select{min-width:0; width:100%; flex:1 1 100%}
+    .rtools .btn{font-size:13px; padding:8px 14px}
+    .rtools .spacer{display:none}
+    .tiles{grid-template-columns:1fr 1fr; gap:8px}
+    .tile{padding:12px 14px}
+    .tile .v{font-size:24px}
+    .codebox input{font-size:18px}
+    .rcard dl{grid-template-columns:80px 1fr}
+    .mrow{grid-template-columns:1fr auto}
+    .mrow .role{grid-column:1/-1; justify-self:start}
   }
 </style>
 </head>
@@ -318,7 +368,7 @@
   <section>
     <h2>獎項 <span class="total" id="total"></span></h2>
     <p class="hint">「機率」是相對權重，系統會自動換算成百分比。代碼會出現在兌換碼開頭，方便門市辨識（例：WAX90-1212AB3C）。使用期限可選「抽中後幾天內」或「指定日期前」。</p>
-    <table>
+    <table class="ptable">
       <thead><tr>
         <th class="c-on">啟用</th><th class="c-emoji">圖示</th><th class="c-id">代碼</th>
         <th class="c-title">獎項名稱</th><th class="c-desc">說明</th><th class="c-weight">機率</th>
@@ -441,13 +491,13 @@ function renderPrizes(){
     const mode = validityMode(p.validity);
     const pct = p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—";
     return `<tr class="${p.enabled ? "" : "off"}" data-i="${i}">
-      <td class="c-on keep"><input type="checkbox" data-k="enabled" ${p.enabled ? "checked" : ""} title="啟用"></td>
+      <td class="c-on keep"><label class="onl"><input type="checkbox" data-k="enabled" ${p.enabled ? "checked" : ""} title="啟用"><span class="mob">${p.enabled ? "啟用中" : "已停用"}</span></label></td>
       <td class="c-emoji"><input data-k="emoji" value="${esc(p.emoji || "")}" maxlength="4"></td>
       <td class="c-id"><input data-k="id" value="${esc(p.id)}" maxlength="12" placeholder="例：WAX90"></td>
-      <td class="c-title"><input data-k="title" value="${esc(p.title)}" maxlength="24" placeholder="獎項名稱"></td>
-      <td class="c-desc"><input data-k="desc" value="${esc(p.desc || "")}" maxlength="60" placeholder="使用說明"></td>
-      <td class="c-weight"><input type="number" data-k="weight" value="${esc(p.weight)}" min="0" step="1"><span class="pct">實際機率 ${pct}</span></td>
-      <td class="c-valid"><div class="valid">
+      <td class="c-title" data-label="獎項名稱"><input data-k="title" value="${esc(p.title)}" maxlength="24" placeholder="獎項名稱"></td>
+      <td class="c-desc" data-label="使用說明"><input data-k="desc" value="${esc(p.desc || "")}" maxlength="60" placeholder="使用說明"></td>
+      <td class="c-weight" data-label="機率（權重）"><input type="number" data-k="weight" value="${esc(p.weight)}" min="0" step="1"><span class="pct">實際機率 ${pct}</span></td>
+      <td class="c-valid" data-label="使用期限"><div class="valid">
         <select data-k="vmode">
           <option value="none" ${mode==="none"?"selected":""}>不限</option>
           <option value="days" ${mode==="days"?"selected":""}>幾天內</option>
@@ -465,6 +515,14 @@ function renderPrizes(){
   }).join("");
 }
 
+function updatePcts(){
+  const total = prizes.reduce((s,p) => s + (p.enabled && p.weight > 0 ? Number(p.weight) : 0), 0);
+  $("total").textContent = `啟用 ${prizes.filter(p => p.enabled && p.weight > 0).length} 項 · 權重合計 ${+total.toFixed(2)}`;
+  $("prizes").querySelectorAll("tr").forEach(tr => {
+    const p = prizes[tr.dataset.i], el = tr.querySelector(".pct");
+    if (p && el) el.textContent = "實際機率 " + (p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—");
+  });
+}
 $("prizes").addEventListener("input", e => {
   const el = e.target, tr = el.closest("tr"); if (!tr) return;
   const p = prizes[tr.dataset.i], k = el.dataset.k;
@@ -477,7 +535,8 @@ $("prizes").addEventListener("input", e => {
   else if (k) p[k] = el.value;
   markDirty();
   // 只有影響顯示的欄位才重畫，避免輸入時游標跳走
-  if (["enabled","weight","vmode"].includes(k)) renderPrizes();
+  if (["enabled","vmode"].includes(k)) renderPrizes();
+  else if (k === "weight") updatePcts();           // 只更新百分比文字，不重畫，打字時游標不會跳走
   if (k === "id" && el.value !== p.id){ const pos = el.selectionStart; el.value = p.id; el.setSelectionRange(pos, pos); }
 });
 $("prizes").addEventListener("click", e => {

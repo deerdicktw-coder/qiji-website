@@ -232,7 +232,7 @@
       <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
       <label class="f">傳到聊天室訊息的最後一句<input id="s-chatEnd" maxlength="40"></label>
       <label class="check wide"><input type="checkbox" id="s-requireFriend"><span>必須是官方帳號好友才能抽<small>還不是好友的客人會先看到「加入好友」按鈕，加好友後才能抽。已經抽過的人不受影響。</small></span></label>
-      <label class="f">官方帳號 ID（給「加入好友」按鈕用）<input id="s-oaId" maxlength="21" placeholder="例：@413hkjwm"></label>
+      <label class="f">官方帳號 ID（給「加入好友」按鈕用）<input id="s-oaId" maxlength="21" placeholder="例：@qiji"></label>
       <label class="check wide"><input type="checkbox" id="s-showOdds"><span>在抽獎頁公開獎項與機率<small>客人可以點開「獎項與機率」查看每個獎項的中獎機率。關閉時，外部也查不到機率。</small></span></label>
     </div>
   </section>
@@ -292,7 +292,7 @@ const DRAFT_KEY = "qiji-shake-admin-draft";
 const DEFAULT_CONFIG = {
   settings: {
     title: "搖一搖抽好禮", sub: "活動期間每人一次機會，搖動手機抽專屬優惠", limit: "once",
-    requireFriend: false, oaId: "@413hkjwm", showOdds: true,
+    requireFriend: false, oaId: "@qiji", showOdds: true,
     start: "", end: "", foot: "優惠以門市公告為準", chatEnd: "我想預約使用！",
     shakes: 6, threshold: 22,
   },

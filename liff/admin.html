@@ -247,6 +247,14 @@
     <h2>活動內容</h2>
     <p class="hint">日期空白代表不限制，結束日當天仍可抽獎。更改活動開始日或結束日會被視為新的一期，已抽過的客人可以再抽一次。改了抽獎次數，記得一併修改「標題下方說明」的文字。</p>
     <div class="grid">
+      <label class="f">玩法
+        <select id="s-game">
+          <option value="shake">📱 搖一搖</option>
+          <option value="scratch">🪙 刮刮樂</option>
+          <option value="flip">🃏 翻牌（三選一）</option>
+          <option value="wheel">🎡 大轉盤</option>
+        </select>
+      </label>
       <label class="f">活動標題<input id="s-title" maxlength="20"></label>
       <label class="f">標題下方說明<input id="s-sub" maxlength="40"></label>
       <label class="f">抽獎次數
@@ -279,7 +287,7 @@
     <button type="button" class="add" id="addPrize">＋ 新增獎項</button>
   </section>
 
-  <section>
+  <section id="shakeFeel">
     <h2>搖晃手感</h2>
     <p class="hint">建議實際用手機測試後再微調。</p>
     <div class="grid">
@@ -320,7 +328,7 @@ const DRAFT_KEY = "qiji-shake-admin-draft";
 const DEFAULT_CONFIG = {
   settings: {
     title: "搖一搖抽好禮", sub: "活動期間每人一次機會，搖動手機抽專屬優惠", limit: "once",
-    requireFriend: false, oaId: "@qiji", showOdds: true,
+    requireFriend: false, oaId: "@qiji", showOdds: true, game: "shake",
     start: "", end: "", foot: "優惠以門市公告為準", chatEnd: "我想預約使用！",
     shakes: 6, threshold: 22,
   },
@@ -332,7 +340,7 @@ const DEFAULT_CONFIG = {
     { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
   ],
 };
-const S_KEYS = ["title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold"];
+const S_KEYS = ["game","title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold"];
 const $ = id => document.getElementById(id);
 let prizes = [], dirty = false, busy = false;
 
@@ -348,12 +356,21 @@ function showErrors(list){
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 
 /* ---------- 活動設定 ---------- */
+const GAME_SUB = {
+  shake:"活動期間每人一次機會，搖動手機抽專屬優惠",
+  scratch:"活動期間每人一次機會，刮開看看你的專屬優惠",
+  flip:"活動期間每人一次機會，選一張牌抽專屬優惠",
+  wheel:"活動期間每人一次機會，轉動轉盤抽專屬優惠",
+};
+const GAME_TITLE = { shake:"搖一搖抽好禮", scratch:"刮刮樂抽好禮", flip:"翻牌抽好禮", wheel:"幸運大轉盤" };
+function syncGameUI(){ $("shakeFeel").hidden = $("s-game").value !== "shake"; }
 function fillSettings(s){
   for (const k of S_KEYS){
     const el = $("s-" + k);
     if (el.type === "checkbox") el.checked = !!s[k]; else el.value = s[k] ?? "";
   }
   updateSliders();
+  syncGameUI();
 }
 function readSettings(){
   const s = {};
@@ -596,6 +613,15 @@ $("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") lookup(
 $("codeInput").addEventListener("input", () => { $("rcard").classList.remove("on"); lastCode = ""; });
 $("redeemBtn").addEventListener("click", () => redeemAction("/redeem", `確認兌換「${$("rPrize").textContent}」？\n兌換後這組碼就不能再使用。`));
 $("undoBtn").addEventListener("click", () => redeemAction("/redeem/undo", "確定要取消這組兌換碼的「已使用」標記嗎？"));
+
+$("s-game").addEventListener("change", () => {
+  syncGameUI();
+  const g = $("s-game").value;
+  const isDefault = (map, v) => Object.values(map).includes(v.trim());
+  if (isDefault(GAME_TITLE, $("s-title").value)) $("s-title").value = GAME_TITLE[g];
+  if (isDefault(GAME_SUB, $("s-sub").value)) $("s-sub").value = GAME_SUB[g];
+  else setStatus("換了玩法，記得檢查「標題下方說明」的文字是否還適用", "dirty");
+});
 
 /* ---------- 多方案 ---------- */
 let plansData = { activeId:"", plans:[] }, curPlanId = null;

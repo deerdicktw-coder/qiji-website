@@ -28,7 +28,7 @@
   section .hint{color:var(--muted); font-size:13px; margin:0 0 16px}
   .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px 20px}
   label.f{display:flex; flex-direction:column; gap:6px; font-size:13px; color:var(--muted)}
-  label.f.wide{grid-column:1/-1}
+  label.f.wide, .wide{grid-column:1/-1}
   input,select{font:inherit; color:var(--ink); background:#fff; border:1px solid var(--hairline); border-radius:8px; padding:8px 10px; min-width:0}
   input:focus,select:focus{outline:2px solid var(--rose); outline-offset:-1px; border-color:transparent}
   input[type=checkbox]{width:18px; height:18px; accent-color:var(--rose-deep)}
@@ -82,6 +82,34 @@
   .tabs button.on{background:var(--paper); color:var(--rose-deep); font-weight:600; box-shadow:0 2px 10px rgba(189,104,117,.1)}
 
   .redeem{max-width:560px}
+
+  /* 抽獎紀錄 */
+  .rtools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px}
+  .rtools select{min-width:220px}
+  .rtools input{flex:1; min-width:160px}
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px}
+  .tile{background:var(--paper); border-radius:14px; padding:16px 18px; box-shadow:0 2px 10px rgba(189,104,117,.08)}
+  .tile .k{font-size:13px; color:var(--muted)}
+  .tile .v{font-size:30px; font-weight:600; margin-top:4px; font-variant-numeric:tabular-nums}
+  .tile .s{font-size:12px; color:var(--muted); margin-top:2px}
+  .chart{position:relative; height:180px; display:flex; align-items:flex-end; gap:2px; border-bottom:1px solid var(--hairline); padding-top:22px}
+  .chart .col{flex:1; display:flex; justify-content:center; align-items:flex-end; height:100%; cursor:default}
+  .chart .cbar{width:100%; max-width:24px; background:var(--rose-deep); border-radius:4px 4px 0 0; min-height:2px}
+  .chart .col:hover .cbar{background:#a5576a}
+  .chart .peak{position:absolute; font-size:12px; color:var(--ink); transform:translate(-50%,-100%); white-space:nowrap; pointer-events:none}
+  .xaxis{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:6px}
+  .tip{position:fixed; pointer-events:none; background:var(--ink); color:#fff; font-size:13px; padding:6px 10px; border-radius:8px; white-space:nowrap; z-index:20; display:none}
+  .empty{color:var(--muted); font-size:14px; padding:24px 0; text-align:center}
+  table.data td, table.data th{padding:8px 6px; font-size:14px}
+  table.data th{border-bottom:1px solid var(--hairline)}
+  table.data td.num, table.data th.num{text-align:right; font-variant-numeric:tabular-nums}
+  table.data .mono{font-family:ui-monospace,Consolas,monospace; font-size:13px}
+  .pill{display:inline-block; font-size:12px; padding:2px 10px; border-radius:99px; white-space:nowrap}
+  .pill.unused{background:#e3f4ea; color:var(--ok)} .pill.used{background:#eee; color:#555} .pill.expired{background:#fdecea; color:var(--danger)}
+  .more{display:block; margin:14px auto 0}
+  .check{display:flex; gap:10px; align-items:flex-start; font-size:14px; color:var(--ink); line-height:1.5}
+  .check input{margin-top:2px; flex:none}
+  .check small{display:block; color:var(--muted); font-size:12px}
   .codebox{display:flex; gap:8px}
   .codebox input{flex:1; font-family:ui-monospace,Consolas,monospace; font-size:22px; letter-spacing:.08em; text-transform:uppercase; padding:12px 14px}
   .rcard{margin-top:18px; border:1px solid var(--hairline); border-radius:14px; padding:20px; display:none}
@@ -109,6 +137,7 @@
   <p><span id="headHint">改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。</span><span class="who" id="who"></span></p>
   <nav class="tabs" id="tabs" hidden>
     <button type="button" data-tab="redeem">核對兌換碼</button>
+    <button type="button" data-tab="records">抽獎紀錄</button>
     <button type="button" data-tab="settings">活動設定</button>
   </nav>
 </header>
@@ -150,6 +179,39 @@
     </section>
   </div>
 
+  <div id="tab-records" hidden>
+    <section>
+      <div class="rtools">
+        <select id="campaignSel" aria-label="選擇活動期間"></select>
+        <button class="btn plain" id="refreshBtn">重新整理</button>
+        <button class="btn secondary" id="csvBtn">匯出 Excel（CSV）</button>
+      </div>
+      <p class="hint" id="campaignHint" style="margin:6px 0 0"></p>
+    </section>
+
+    <div class="tiles" id="tiles"></div>
+
+    <section>
+      <h2>每日參加人次</h2>
+      <p class="hint">滑鼠移到長條上可看當天人次。</p>
+      <div id="dailyChart"></div>
+    </section>
+
+    <section>
+      <h2>各獎項抽出狀況</h2>
+      <p class="hint">「設定機率」是目前的設定；活動中途改過機率的話，和實際比例會有落差。</p>
+      <div id="prizeTable"></div>
+    </section>
+
+    <section>
+      <h2>參加名單 <span class="total" id="listTotal"></span></h2>
+      <div class="rtools"><input id="listQ" placeholder="搜尋 LINE 名稱或兌換碼" maxlength="40"></div>
+      <div id="listTable"></div>
+      <button class="btn plain more" id="moreBtn" hidden>載入更多</button>
+    </section>
+    <div class="tip" id="tip"></div>
+  </div>
+
   <div id="tab-settings" hidden>
   <div class="errors" id="errors"></div>
 
@@ -169,6 +231,9 @@
       <label class="f">活動結束日<input type="date" id="s-end"><button type="button" class="clear" data-clear="s-end">清除（不限）</button></label>
       <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
       <label class="f">傳到聊天室訊息的最後一句<input id="s-chatEnd" maxlength="40"></label>
+      <label class="check wide"><input type="checkbox" id="s-requireFriend"><span>必須是官方帳號好友才能抽<small>還不是好友的客人會先看到「加入好友」按鈕，加好友後才能抽。已經抽過的人不受影響。</small></span></label>
+      <label class="f">官方帳號 ID（給「加入好友」按鈕用）<input id="s-oaId" maxlength="21" placeholder="例：@413hkjwm"></label>
+      <label class="check wide"><input type="checkbox" id="s-showOdds"><span>在抽獎頁公開獎項與機率<small>客人可以點開「獎項與機率」查看每個獎項的中獎機率。關閉時，外部也查不到機率。</small></span></label>
     </div>
   </section>
 
@@ -227,6 +292,7 @@ const DRAFT_KEY = "qiji-shake-admin-draft";
 const DEFAULT_CONFIG = {
   settings: {
     title: "搖一搖抽好禮", sub: "活動期間每人一次機會，搖動手機抽專屬優惠", limit: "once",
+    requireFriend: false, oaId: "@413hkjwm", showOdds: true,
     start: "", end: "", foot: "優惠以門市公告為準", chatEnd: "我想預約使用！",
     shakes: 6, threshold: 22,
   },
@@ -238,7 +304,7 @@ const DEFAULT_CONFIG = {
     { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
   ],
 };
-const S_KEYS = ["title","sub","limit","start","end","foot","chatEnd","shakes","threshold"];
+const S_KEYS = ["title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold"];
 const $ = id => document.getElementById(id);
 let prizes = [], dirty = false, busy = false;
 
@@ -255,12 +321,18 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", "
 
 /* ---------- 活動設定 ---------- */
 function fillSettings(s){
-  for (const k of S_KEYS) $("s-" + k).value = s[k] ?? "";
+  for (const k of S_KEYS){
+    const el = $("s-" + k);
+    if (el.type === "checkbox") el.checked = !!s[k]; else el.value = s[k] ?? "";
+  }
   updateSliders();
 }
 function readSettings(){
   const s = {};
-  for (const k of S_KEYS) s[k] = $("s-" + k).value.trim();
+  for (const k of S_KEYS){
+    const el = $("s-" + k);
+    s[k] = el.type === "checkbox" ? el.checked : el.value.trim();
+  }
   s.shakes = Number(s.shakes); s.threshold = Number(s.threshold);
   return s;
 }
@@ -339,6 +411,7 @@ $("addPrize").addEventListener("click", () => {
 
 /* ---------- 其他輸入 ---------- */
 document.querySelectorAll("main section .grid input, main section .grid select").forEach(el => {
+  if (el.type === "checkbox") el.addEventListener("change", markDirty);
   el.addEventListener("input", () => { if (el.type === "range") updateSliders(); markDirty(); });
 });
 document.querySelectorAll("[data-clear]").forEach(b => b.addEventListener("click", () => { $(b.dataset.clear).value = ""; markDirty(); }));
@@ -471,13 +544,170 @@ $("codeInput").addEventListener("input", () => { $("rcard").classList.remove("on
 $("redeemBtn").addEventListener("click", () => redeemAction("/redeem", `確認兌換「${$("rPrize").textContent}」？\n兌換後這組碼就不能再使用。`));
 $("undoBtn").addEventListener("click", () => redeemAction("/redeem/undo", "確定要取消這組兌換碼的「已使用」標記嗎？"));
 
+/* ---------- 抽獎紀錄與成效 ---------- */
+let recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
+const PAGE = 100;
+const STATUS_PILL = { unused:"未使用", used:"已兌換", expired:"已過期" };
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "—";
+const num = n => Number(n || 0).toLocaleString("zh-TW");
+
+function campaignLabel(c){
+  const [a, b] = c.split("~");
+  if (a === "-" && b === "-") return "不限期間";
+  const f = d => d === "-" ? "不限" : d.replace(/-/g, "/");
+  return `${f(a)} ～ ${f(b)}`;
+}
+function el(tag, attrs = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){ if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+
+async function loadRecords(campaign){
+  recordsLoaded = true;
+  const q = campaign ? "?campaign=" + encodeURIComponent(campaign) : "";
+  const r = await api("GET", "/draws/summary" + q);
+  if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+  if (!r.ok){ $("tiles").replaceChildren(el("div", { class:"empty", text:(r.errors || ["讀取失敗"]).join("、") })); return; }
+  curCampaign = r.campaign;
+
+  // 活動期間選單（目前這期一定列在裡面）
+  const list = r.campaigns.some(c => c.campaign === r.campaign) ? r.campaigns : [{ campaign:r.campaign, count:0 }, ...r.campaigns];
+  $("campaignSel").replaceChildren(...list.map(c => el("option", { value:c.campaign, text:`${campaignLabel(c.campaign)}（${num(c.count)} 筆）` })));
+  $("campaignSel").value = r.campaign;
+  $("campaignHint").textContent = `資料更新：${new Date().toLocaleTimeString("zh-TW")}　·　活動期間會依設定頁的開始日／結束日分期。`;
+
+  renderTiles(r);
+  renderDaily(r.byDate);
+  renderPrizes2(r);
+  listOffset = 0;
+  await loadList(true);
+}
+
+function renderTiles(r){
+  const tile = (k, v, sub) => el("div", { class:"tile" }, el("div", { class:"k", text:k }), el("div", { class:"v", text:v }), sub ? el("div", { class:"s", text:sub }) : null);
+  $("tiles").replaceChildren(
+    tile("參加人數", num(r.people), r.total !== r.people ? `共抽 ${num(r.total)} 次` : "每人限抽一次"),
+    tile("今日參加", num(r.todayCount), r.today.replace(/-/g, "/")),
+    tile("已兌換", num(r.redeemed), "兌換率 " + pct(r.redeemed, r.total)),
+    tile("尚未兌換", num(r.total - r.redeemed - r.expired), r.expired ? `另有 ${num(r.expired)} 張已過期` : "沒有過期的"),
+  );
+}
+
+function renderDaily(rows){
+  const box = $("dailyChart");
+  if (!rows.length){ box.replaceChildren(el("div", { class:"empty", text:"這期還沒有人參加" })); return; }
+  // 補齊沒有人參加的日期，長條才不會擠在一起誤導
+  const days = [], map = Object.fromEntries(rows.map(r => [r.date, r.count]));
+  for (let d = new Date(rows[0].date + "T00:00:00Z"), end = new Date(rows[rows.length - 1].date + "T00:00:00Z"); d <= end; d.setUTCDate(d.getUTCDate() + 1)){
+    const k = d.toISOString().slice(0, 10); days.push({ date:k, count:map[k] || 0 });
+  }
+  const max = Math.max(...days.map(d => d.count)), peakIdx = days.findIndex(d => d.count === max);
+  const chart = el("div", { class:"chart", role:"img", "aria-label":`每日參加人次，最高 ${max} 人次（${days[peakIdx].date}）` });
+  days.forEach((d, i) => {
+    const col = el("div", { class:"col" }, el("div", { class:"cbar", style:`height:${max ? d.count / max * 100 : 0}%` }));
+    col.addEventListener("mousemove", e => showTip(e, `${d.date.replace(/-/g, "/")}　${num(d.count)} 人次`));
+    col.addEventListener("mouseleave", hideTip);
+    chart.append(col);
+  });
+  // 只標最高的那天
+  chart.append(el("div", { class:"peak", text:`最高 ${num(max)}`, style:`left:${(peakIdx + .5) / days.length * 100}%; bottom:${100}%; top:auto` }));
+  const fmt = d => d.slice(5).replace("-", "/");
+  box.replaceChildren(chart, el("div", { class:"xaxis" }, el("span", { text:fmt(days[0].date) }), el("span", { text:fmt(days[days.length - 1].date) })));
+  const peak = chart.querySelector(".peak"); peak.style.top = "4px"; peak.style.bottom = "auto";
+}
+function showTip(e, text){ const t = $("tip"); t.textContent = text; t.style.display = "block"; t.style.left = e.clientX + 12 + "px"; t.style.top = e.clientY - 34 + "px"; }
+function hideTip(){ $("tip").style.display = "none"; }
+
+function renderPrizes2(r){
+  const box = $("prizeTable");
+  if (!r.byPrize.length){ box.replaceChildren(el("div", { class:"empty", text:"還沒有資料" })); return; }
+  const live = prizes.filter(p => p.enabled && p.weight > 0), wt = live.reduce((t, p) => t + Number(p.weight), 0);
+  const setOdds = id => { const p = live.find(p => p.id === id); return p && wt ? (p.weight / wt * 100).toFixed(1) + "%" : "—"; };
+  const isCurrent = r.campaign === campaignKeyNow();
+  const head = el("tr", {}, ...["獎項", "抽出", "實際比例", isCurrent ? "設定機率" : null, "已兌換", "兌換率"].filter(Boolean)
+    .map((h, i) => el("th", { class: i ? "num" : "", text:h })));
+  const rows = r.byPrize.map(p => el("tr", {},
+    el("td", { text:`${p.emoji || "🎁"} ${p.title}` }),
+    el("td", { class:"num", text:num(p.count) }),
+    el("td", { class:"num", text:pct(p.count, r.total) }),
+    isCurrent ? el("td", { class:"num", text:setOdds(p.id) }) : null,
+    el("td", { class:"num", text:num(p.redeemed) }),
+    el("td", { class:"num", text:pct(p.redeemed, p.count) }),
+  ));
+  box.replaceChildren(el("table", { class:"data" }, el("thead", {}, head), el("tbody", {}, ...rows)));
+}
+function campaignKeyNow(){ const s = readSettings(); return `${s.start || "-"}~${s.end || "-"}`; }
+
+async function loadList(reset){
+  if (reset){ listOffset = 0; }
+  const q = $("listQ").value.trim();
+  const r = await api("GET", `/draws?campaign=${encodeURIComponent(curCampaign)}&q=${encodeURIComponent(q)}&offset=${listOffset}&limit=${PAGE}`);
+  if (!r.ok){ $("listTable").replaceChildren(el("div", { class:"empty", text:(r.errors || ["讀取失敗"]).join("、") })); return; }
+  $("listTotal").textContent = `共 ${num(r.total)} 筆`;
+  let tbody = $("listTable").querySelector("tbody");
+  if (reset || !tbody){
+    if (!r.total){ $("listTable").replaceChildren(el("div", { class:"empty", text: q ? "找不到符合的紀錄" : "這期還沒有人參加" })); $("moreBtn").hidden = true; return; }
+    tbody = el("tbody");
+    const head = el("tr", {}, ...["抽獎時間", "LINE 名稱", "獎項", "兌換碼", "使用期限", "狀態"].map(h => el("th", { text:h })));
+    $("listTable").replaceChildren(el("div", { style:"overflow-x:auto" }, el("table", { class:"data" }, el("thead", {}, head), tbody)));
+  }
+  for (const x of r.rows){
+    const status = el("span", { class:"pill " + x.status, text:STATUS_PILL[x.status] });
+    if (x.redeemedAt) status.title = `${new Date(x.redeemedAt).toLocaleString("zh-TW")} · ${x.redeemedBy || ""}`;
+    // LINE 名稱是客人自己取的，一律當純文字顯示
+    tbody.append(el("tr", {},
+      el("td", { text:new Date(x.drawnAt).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) }),
+      el("td", { text:x.name || "（未提供）" }),
+      el("td", { text:`${x.prize.emoji || "🎁"} ${x.prize.title}` }),
+      el("td", { class:"mono", text:x.code }),
+      el("td", { text:x.deadline ? x.deadline.replace(/-/g, "/") : "不限" }),
+      el("td", {}, status),
+    ));
+  }
+  listOffset += r.rows.length;
+  $("moreBtn").hidden = listOffset >= r.total;
+}
+
+// 匯出 CSV（Excel 可直接開）。開頭是 = + - @ 的欄位前面加 '，避免客人把 LINE 名稱取成公式（CSV 注入）
+function csvCell(v){
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+async function exportCsv(){
+  $("csvBtn").disabled = true;
+  try{
+    const r = await api("GET", `/draws?campaign=${encodeURIComponent(curCampaign)}&limit=5000`);
+    if (!r.ok){ alert((r.errors || ["匯出失敗"]).join("\n")); return; }
+    const head = ["抽獎時間", "抽獎日期", "LINE 名稱", "LINE userId", "獎項代碼", "獎項", "兌換碼", "使用期限", "狀態", "兌換時間", "經手人"];
+    const lines = [head, ...r.rows.map(x => [
+      new Date(x.drawnAt).toLocaleString("zh-TW"), x.date, x.name, x.userId, x.prize.id, x.prize.title, x.code,
+      x.deadline || "不限", STATUS_PILL[x.status], x.redeemedAt ? new Date(x.redeemedAt).toLocaleString("zh-TW") : "", x.redeemedBy || "",
+    ])].map(row => row.map(csvCell).join(","));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" });
+    const a = el("a", { href:URL.createObjectURL(blob), download:`抽獎紀錄_${curCampaign.replace(/~/g, "_")}.csv` });
+    document.body.append(a); a.click(); a.remove();
+    if (r.total > r.rows.length) alert(`資料共 ${r.total} 筆，這次匯出前 ${r.rows.length} 筆。`);
+  }finally{ $("csvBtn").disabled = false; }
+}
+
+$("campaignSel").addEventListener("change", e => loadRecords(e.target.value));
+$("refreshBtn").addEventListener("click", () => loadRecords(curCampaign));
+$("csvBtn").addEventListener("click", exportCsv);
+$("moreBtn").addEventListener("click", () => loadList(false));
+$("listQ").addEventListener("input", () => { clearTimeout(listQTimer); listQTimer = setTimeout(() => loadList(true), 300); });
+
 /* ---------- 分頁 ---------- */
+const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。" };
 function showTab(name){
-  if (name === "settings" && !(me && me.isAdmin)) name = "redeem";
-  $("tab-redeem").hidden = name !== "redeem";
-  $("tab-settings").hidden = name !== "settings";
+  if (!HINTS[name]) name = "redeem";
+  if (name !== "redeem" && !(me && me.isAdmin)) name = "redeem";
+  for (const t of Object.keys(HINTS)) $("tab-" + t).hidden = name !== t;
   $("bar").hidden = name !== "settings";
-  $("headHint").textContent = name === "settings" ? "改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。" : "門市核對客人抽到的兌換碼。";
+  $("headHint").textContent = HINTS[name];
+  if (name === "records" && !recordsLoaded) loadRecords();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -522,10 +752,15 @@ async function boot(){
 
   let cfg = null;
   try{
-    const r = await fetch(API + "/config?t=" + Date.now(), { cache:"no-store" }).then(r => r.json());
+    // 管理員要帶登入讀取，才拿得到含權重的完整設定（公開版本沒有權重）
+    const r = await api("GET", "/config?t=" + Date.now());
+    if (!r.ok) throw new Error((r.errors || []).join("、") || "讀取設定失敗");
     cfg = r.config;
     if (!cfg) cfg = await fetch("shake-config.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
-  }catch{}
+  }catch(e){
+    gate("讀取設定失敗", e.message + "。為避免覆蓋現有設定，請重新整理後再試。", { btn:"重新整理", onClick: () => location.reload() });
+    return;
+  }
 
   const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null");
   const base = draft || cfg || DEFAULT_CONFIG;
@@ -533,7 +768,7 @@ async function boot(){
   prizes = (base.prizes || []).map(p => ({ enabled:true, ...p }));
   renderPrizes();
 
-  showTab(location.hash === "#redeem" ? "redeem" : "settings");
+  showTab(location.hash.slice(1) || "settings");
 
   if (draft){ dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty"); }
   else if (cfg && cfg.updatedAt) setStatus(`目前設定：${new Date(cfg.updatedAt).toLocaleString("zh-TW")}` + (cfg.updatedBy ? ` 由 ${cfg.updatedBy} 更新` : ""));

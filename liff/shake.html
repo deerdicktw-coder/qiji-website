@@ -121,6 +121,14 @@
   body.booting #startBtn{background:transparent; color:var(--muted); box-shadow:none}
   body.booting .stage::before{content:""; width:36px; height:36px; border-radius:50%; border:3px solid var(--rose-soft); border-top-color:var(--rose-deep); animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .blow, .tilt{position:relative; width:290px; height:290px; border-radius:50%; overflow:hidden; box-shadow:0 12px 40px rgba(189,104,117,.18)}
+  .blow{background:radial-gradient(circle at 50% 35%, #ffffff 0, #e5eff0 70%)}
+  .blow.candle{background:radial-gradient(circle at 50% 30%, #fff6e8 0, #f6e3e1 75%)}
+  .blow canvas, .tilt canvas{width:100%; height:100%; display:block; touch-action:none}
+  .game .meter{max-width:290px}
+  .share{display:flex; align-items:center; justify-content:center; gap:6px; margin:10px auto 0; padding:12px 18px; width:100%; max-width:320px;
+         border-radius:99px; border:1.5px solid var(--rose-deep); background:var(--paper); color:var(--rose-deep); font:600 15px var(--sans); cursor:pointer}
+  .share[hidden]{display:none}
   .foot{font-size:12px; color:var(--muted); text-align:center; line-height:1.6; margin-top:12px}
 </style>
 </head>
@@ -144,6 +152,7 @@
       <div class="code" id="rCode"></div>
       <div class="deadline" id="rDeadline"></div>
       <button class="btn" id="sendBtn">傳到聊天室並領取</button>
+      <button class="share" id="shareBtn" type="button" hidden>📣 分享給好友一起抽</button>
       <a class="friend" data-friend href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>加入好友，預約更方便</a>
       <button class="btn ghost" id="closeBtn">關閉</button>
     </div>
@@ -409,6 +418,7 @@ async function reveal(){
 }
 
 function showResult(record, celebrate){
+  if (gameApi && gameApi.stop) gameApi.stop();     // 關掉麥克風／感測器
   $("game").hidden = true;
   $("friendLink").hidden = true;   // 結果卡裡已有加入好友按鈕
   const { prize, code, deadline } = record;
@@ -425,6 +435,7 @@ function showResult(record, celebrate){
   $("rCode").textContent = code;
   $("rDeadline").textContent = deadline ? `使用期限：${fmtDate(deadline)} 前` : "";
   $("sendBtn").hidden = !(liffReady && liff.isInClient());
+  $("shareBtn").hidden = !canShare();
   $("result").classList.add("on");
   if (celebrate) confetti();
 }
@@ -474,6 +485,40 @@ function friendGate(oaId){
   $("tapBtn").onclick = () => location.reload();
 }
 
+/* ---------- 分享給好友（LINE 好友選擇器） ---------- */
+// 需要在 LINE Developers 的 LIFF 設定開啟 shareTargetPicker。只分享抽到的獎項名稱，不分享兌換碼（兌換碼是個人的）
+function canShare(){
+  if (IS_LOCAL) return true;
+  try{ return liffReady && liff.isLoggedIn() && liff.isApiAvailable("shareTargetPicker"); }catch{ return false; }
+}
+async function shareToFriends(){
+  if (!currentPrize) return;
+  const { prize } = currentPrize;
+  const url = `https://liff.line.me/${LIFF_ID}`;
+  const msg = {
+    type:"flex",
+    altText:`我在「${SETTINGS.title}」抽到 ${prize.title}！你也來試試手氣`.slice(0, 380),
+    contents:{
+      type:"bubble", size:"kilo",
+      body:{ type:"box", layout:"vertical", spacing:"md", paddingAll:"20px", backgroundColor:"#fbf3f2", contents:[
+        { type:"text", text:"QIJI SKIN · 淇肌淨膚", size:"xs", color:"#bd6875" },
+        { type:"text", text:SETTINGS.title, weight:"bold", size:"lg", wrap:true, color:"#262226" },
+        { type:"text", text:`我抽到了 ${prize.emoji || "🎁"} ${prize.title}`, wrap:true, size:"md", color:"#262226" },
+        { type:"text", text:"每個人都有一次機會，你也來試試手氣！", wrap:true, size:"sm", color:"#6f6668" },
+      ] },
+      footer:{ type:"box", layout:"vertical", paddingAll:"12px", contents:[
+        { type:"button", style:"primary", color:"#bd6875", height:"sm", action:{ type:"uri", label:"我也要抽", uri:url } },
+      ] },
+    },
+  };
+  if (IS_LOCAL){ console.log("share message", msg); toast("本機測試：分享內容已輸出到主控台"); return; }
+  try{
+    const res = await liff.shareTargetPicker([msg], { isMultiple:true });
+    if (res) toast("已分享，謝謝你 💕");
+  }catch(e){ toast("分享失敗：" + (e.message || e)); }
+}
+$("shareBtn").addEventListener("click", shareToFriends);
+
 /* ---------- 加入好友按鈕 ---------- */
 const OA_ID_DEFAULT = "@qiji";
 function friendUrl(oaId){ return "https://line.me/R/ti/p/" + encodeURIComponent(oaId || SETTINGS.oaId || OA_ID_DEFAULT); }
@@ -505,7 +550,7 @@ function renderOdds(){
 }
 
 /* ---------- 玩法：刮刮樂／翻牌／大轉盤（中什麼由伺服器決定，這裡只負責揭曉） ---------- */
-const GAMES = { shake:"搖一搖", scratch:"刮刮樂", flip:"翻牌", wheel:"大轉盤" };
+const GAMES = { shake:"搖一搖", scratch:"刮刮樂", flip:"翻牌", wheel:"大轉盤", dandelion:"吹蒲公英", candle:"吹蠟燭", tilt:"滾珍珠" };
 let GAME = "shake", gameReady = false, gameApi = null;
 
 function pickGame(){
@@ -543,7 +588,8 @@ function setupGameShell(){
   if (GAME === "shake") return;
   $("box").style.display = "none";
   const g = $("game"); g.hidden = false;
-  gameApi = GAME === "scratch" ? buildScratch(g) : GAME === "flip" ? buildFlip(g) : buildWheel(g);
+  gameApi = GAME === "scratch" ? buildScratch(g) : GAME === "flip" ? buildFlip(g) : GAME === "wheel" ? buildWheel(g)
+    : GAME === "tilt" ? buildTilt(g) : buildBlow(g, GAME);
 }
 function enableGame(){
   gameReady = true;
@@ -556,11 +602,283 @@ function enableGame(){
   }else if (GAME === "flip"){
     $("startBtn").hidden = true;
     $("game").querySelector(".cards").classList.add("ready");
-  }else{
+  }else if (GAME === "wheel"){
     $("startBtn").disabled = false; $("startBtn").hidden = false;
     $("startBtn").textContent = "開始轉動";
     $("startBtn").onclick = () => gameApi.autoReveal();
+  }else{
+    // 吹氣／滾珍珠：按開始時才要權限（麥克風、動作感測），不給權限也能用備案玩
+    $("startBtn").disabled = false; $("startBtn").hidden = false;
+    $("startBtn").textContent = GAME === "tilt" ? "開始玩" : "開始吹氣 🎤";
+    $("startBtn").onclick = () => { $("startBtn").hidden = true; gameApi.start(); };
+    $("tapBtn").classList.add("ghost");
+    $("tapBtn").textContent = "玩不動？直接點我抽";
+    $("tapBtn").onclick = () => gameApi.autoReveal();
   }
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* 吹蒲公英／吹蠟燭：麥克風偵測吹氣音量，吹夠了就開獎；不能用麥克風時改成連點畫面 */
+function buildBlow(g, style){
+  const candle = style === "candle";
+  g.innerHTML = `<div class="blow ${candle ? "candle" : ""}"><canvas id="blCanvas" width="600" height="600"></canvas></div>
+    <div class="meter on"><i id="blBar"></i></div>
+    <p class="ghint" id="blHint">${candle ? "按下開始，對著手機下方的麥克風吹熄蠟燭" : "按下開始，對著手機下方的麥克風吹散蒲公英"}</p>`;
+  const cv = $("blCanvas"), ctx = cv.getContext("2d"), W = 600, H = 600;
+  let energy = 0, mic = null, noise = 0.01, calibUntil = 0, started = false, tapMode = false, tapBoost = 0, finished = false, last = performance.now(), clock = 0;
+
+  // 蒲公英種子
+  const N = 52, head = { x:300, y:250 };
+  const seeds = Array.from({ length:N }, (_, i) => ({ a:i / N * Math.PI * 2 + (i % 2) * .05, len:104 + (i % 3) * 12, free:false, x:0, y:0, vx:0, vy:0, rot:0, alpha:1 }));
+  const order = seeds.map((_, i) => i).sort(() => Math.random() - .5);
+  let freed = 0;
+  // 蠟燭
+  const candles = [215, 300, 385].map(x => ({ x, out:false, smoke:[] }));
+
+  async function openMic(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no mic");
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ac = new AC(); await ac.resume();
+    const an = ac.createAnalyser(); an.fftSize = 1024;
+    ac.createMediaStreamSource(stream).connect(an);
+    const buf = new Float32Array(an.fftSize);
+    return {
+      level(){ an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]; return Math.sqrt(sum / buf.length); },
+      stop(){ stream.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); },
+    };
+  }
+  function stopMic(){ if (mic){ mic.stop(); mic = null; } }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopMic(); });
+
+  function useTap(msg){
+    tapMode = true;
+    $("blHint").textContent = msg;
+  }
+  async function start(){
+    if (started || !gameReady) return;
+    started = true;
+    try{
+      mic = await openMic();
+      calibUntil = performance.now() + 600;           // 先聽 0.6 秒環境音，當作基準
+      $("blHint").textContent = candle ? "用力吹！把蠟燭吹熄 🎂" : "用力吹！把蒲公英吹散 🌼";
+    }catch{
+      useTap("無法使用麥克風，改成連續點畫面來吹氣 👆");
+    }
+    setTimeout(() => { if (!finished && !done) $("tapBtn").hidden = false; }, 5000);
+  }
+  cv.addEventListener("pointerdown", () => {
+    if (!gameReady || finished) return;
+    if (!started){ started = true; useTap("連續點畫面來吹氣 👆"); $("startBtn").hidden = true; }
+    if (tapMode){ tapBoost = 1; energy += 7; }
+  });
+
+  async function finish(){
+    if (finished || done) return;
+    finished = true; done = true; energy = 100;
+    stopMic();
+    $("tapBtn").hidden = true;
+    $("blHint").textContent = "開獎中…";
+    try{
+      const r = await requestDraw();
+      if (r) finishGame(r, 1300);
+    }catch(e){
+      finished = false; energy = 0; gameFail(e);
+      $("blHint").textContent = "再吹一次試試";
+      started = false; $("startBtn").hidden = false;
+    }
+  }
+
+  function drawSeed(x0, y0, x1, y1, alpha){
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = "rgba(140,128,128,.75)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 1.6;
+    for (let k = -3; k <= 3; k++){ const b = ang + k * .3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + Math.cos(b) * 24, y1 + Math.sin(b) * 24); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  function renderDandelion(level, dt){
+    ctx.strokeStyle = "#7ea47c"; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(300, 600); ctx.quadraticCurveTo(290 + level * 30, 430, head.x + level * 8, head.y); ctx.stroke();
+    ctx.fillStyle = "#8fb58c";
+    ctx.beginPath(); ctx.ellipse(250, 520, 46, 14, -.5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(345, 490, 40, 12, .55, 0, 7); ctx.fill();
+    const want = Math.floor(energy / 100 * N);
+    while (freed < want && freed < N){
+      const sd = seeds[order[freed++]];
+      sd.free = true; sd.rot = sd.a;
+      sd.x = head.x + Math.cos(sd.a) * sd.len; sd.y = head.y + Math.sin(sd.a) * sd.len;
+      sd.vx = 140 + Math.random() * 160; sd.vy = -60 - Math.random() * 140;
+    }
+    for (const sd of seeds){
+      if (!sd.free){
+        const ang = sd.a + Math.sin(clock * 2 + sd.a * 3) * .03 + level * .12;
+        drawSeed(head.x + level * 8, head.y, head.x + level * 8 + Math.cos(ang) * sd.len, head.y + Math.sin(ang) * sd.len, 1);
+      }else if (sd.alpha > 0){
+        sd.vx += 40 * dt; sd.vy -= 15 * dt; sd.x += sd.vx * dt; sd.y += sd.vy * dt; sd.rot += .6 * dt; sd.alpha -= .3 * dt;
+        drawSeed(sd.x - Math.cos(sd.rot) * 30, sd.y - Math.sin(sd.rot) * 30, sd.x, sd.y, Math.max(0, sd.alpha));
+      }
+    }
+    ctx.fillStyle = "#c8a46a"; ctx.beginPath(); ctx.arc(head.x + level * 8, head.y, 15, 0, 7); ctx.fill();
+  }
+  function renderCandle(level, dt){
+    // 盤子與蛋糕
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(300, 520, 200, 34, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fffdfb"; ctx.fillRect(140, 380, 320, 130);
+    ctx.beginPath(); ctx.ellipse(300, 510, 160, 24, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = "#db8790"; ctx.beginPath(); ctx.ellipse(300, 380, 160, 26, 0, 0, 7); ctx.fill();
+    ctx.fillRect(140, 380, 320, 26);
+    for (let i = 0; i < 8; i++){ ctx.beginPath(); ctx.arc(160 + i * 40, 408, 14, 0, Math.PI); ctx.fill(); }
+    ctx.fillStyle = "#f6e3e1"; ctx.beginPath(); ctx.ellipse(300, 378, 150, 20, 0, 0, 7); ctx.fill();
+    const outCount = Math.min(3, Math.floor(energy / 100 * 3 + 1e-6));
+    candles.forEach((cd, i) => {
+      if (i < outCount && !cd.out){ cd.out = true; for (let k = 0; k < 10; k++) cd.smoke.push({ x:cd.x, y:262, vx:(Math.random() - .3) * 30, vy:-40 - Math.random() * 40, a:.6, r:6 + Math.random() * 6 }); }
+      // 蠟燭本體（粉白條紋）
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(cd.x - 12, 270, 24, 110);
+      ctx.fillStyle = "#e9a7b0"; for (let y = 278; y < 380; y += 22){ ctx.beginPath(); ctx.moveTo(cd.x - 12, y); ctx.lineTo(cd.x + 12, y - 8); ctx.lineTo(cd.x + 12, y + 2); ctx.lineTo(cd.x - 12, y + 10); ctx.fill(); }
+      ctx.strokeStyle = "#5a4a4a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cd.x, 270); ctx.lineTo(cd.x, 258); ctx.stroke();
+      if (!cd.out){
+        const flick = 1 + Math.sin(clock * 18 + i) * .06 + Math.sin(clock * 7 + i * 2) * .05;
+        const h = 46 * flick * (1 - level * .45), w = 15 * flick, lean = level * 22;
+        const gr = ctx.createRadialGradient(cd.x, 248, 2, cd.x, 240, h);
+        gr.addColorStop(0, "#fffbe6"); gr.addColorStop(.45, "#ffd36b"); gr.addColorStop(1, "rgba(255,140,60,.15)");
+        ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.moveTo(cd.x + lean, 256 - h);
+        ctx.quadraticCurveTo(cd.x + w + lean * .5, 256 - h * .35, cd.x, 258);
+        ctx.quadraticCurveTo(cd.x - w + lean * .5, 256 - h * .35, cd.x + lean, 256 - h); ctx.fill();
+      }
+      cd.smoke.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.a -= .35 * dt; p.r += 8 * dt;
+        if (p.a > 0){ ctx.fillStyle = `rgba(160,150,155,${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } });
+    });
+  }
+  function tick(t){
+    const dt = Math.min(.05, (t - last) / 1000); last = t; clock += dt;
+    let level = 0;
+    if (mic && !finished){
+      const v = mic.level();
+      if (t < calibUntil) noise = Math.max(noise, v);
+      else level = clamp((v - Math.max(.05, noise * 2.5)) / .22, 0, 1);
+    }
+    if (tapMode){ level = Math.max(level, tapBoost); tapBoost *= Math.pow(.03, dt); }
+    if (!finished){
+      if (!tapMode && level > 0) energy += level * 55 * dt;
+      else if (!tapMode) energy -= 10 * dt;
+      energy = clamp(energy, 0, 100);
+      if (energy >= 100) finish();
+    }
+    $("blBar").style.width = energy + "%";
+    ctx.clearRect(0, 0, W, H);
+    candle ? renderCandle(finished ? 0 : level, dt) : renderDandelion(finished ? .4 : level, dt);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  return { start, autoReveal: finish, stop: stopMic };
+}
+
+/* 傾斜滾珍珠：傾斜手機讓珍珠滾進任一個洞就開獎；偵測不到傾斜時用手指拖曳 */
+function buildTilt(g){
+  g.innerHTML = '<div class="tilt"><canvas id="tlCanvas" width="600" height="600"></canvas></div><p class="ghint" id="tlHint">按下開始，傾斜手機把珍珠滾進任一個洞</p>';
+  const cv = $("tlCanvas"), ctx = cv.getContext("2d"), C = 300, R = 286, BR = 26, HR = 40;
+  const holes = [45, 135, 225, 315].map(d => ({ x:C + Math.cos(d * Math.PI / 180) * 170, y:C + Math.sin(d * Math.PI / 180) * 170 }));
+  const ball = { x:C, y:C, vx:0, vy:0, s:1 };
+  let tilt = { x:0, y:0 }, base = null, gotOri = false, active = false, drag = null, hole = null, last = performance.now();
+
+  function onOri(e){
+    if (e.beta == null || e.gamma == null) return;
+    gotOri = true;
+    if (!base) base = { b:e.beta, g:e.gamma };     // 以按下開始時的拿法當作水平
+    tilt = { x:clamp((e.gamma - base.g) / 25, -1, 1), y:clamp((e.beta - base.b) / 25, -1, 1) };
+  }
+  async function start(){
+    if (active || !gameReady) return;
+    active = true;
+    try{
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function"){
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== "granted") throw new Error("denied");
+      }
+      window.addEventListener("deviceorientation", onOri);
+      $("tlHint").textContent = "慢慢傾斜手機，讓珍珠滾進洞裡 🔮";
+    }catch{}
+    setTimeout(() => { if (!gotOri && !hole) $("tlHint").textContent = "偵測不到傾斜，用手指拖曳珍珠到洞裡 👆"; }, 1500);
+    setTimeout(() => { if (!hole && !done) $("tapBtn").hidden = false; }, 6000);
+  }
+  const pos = e => { const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) * 600 / r.width, y:(e.clientY - r.top) * 600 / r.height }; };
+  cv.addEventListener("pointerdown", e => {
+    if (!gameReady || hole) return;
+    if (!active){ active = true; $("startBtn").hidden = true; $("tlHint").textContent = "拖曳珍珠到任一個洞裡 👆"; setTimeout(() => { if (!hole && !done) $("tapBtn").hidden = false; }, 6000); }
+    drag = pos(e); try{ cv.setPointerCapture(e.pointerId); }catch{}
+  });
+  cv.addEventListener("pointermove", e => { if (drag) drag = pos(e); });
+  ["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, () => drag = null));
+
+  async function capture(h){
+    if (hole || done) return;
+    hole = h; done = true; drag = null;
+    $("tapBtn").hidden = true;
+    if (navigator.vibrate) navigator.vibrate(40);
+    $("tlHint").textContent = "開獎中…";
+    try{
+      const r = await requestDraw();
+      if (r) finishGame(r, 900);
+    }catch(e){
+      gameFail(e);
+      Object.assign(ball, { x:C, y:C, vx:0, vy:0, s:1 }); hole = null;
+      $("tlHint").textContent = "再滾一次試試";
+    }
+  }
+  function draw(){
+    ctx.clearRect(0, 0, 600, 600);
+    const gr = ctx.createRadialGradient(C, C - 60, 40, C, C, R);
+    gr.addColorStop(0, "#fffdfb"); gr.addColorStop(1, "#f6e3e1");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(C, C, R, 0, 7); ctx.fill();
+    ctx.strokeStyle = "#db8790"; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(C, C, R - 6, 0, 7); ctx.stroke();
+    ctx.setLineDash([6, 10]); ctx.strokeStyle = "rgba(189,104,117,.35)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(C, C, 90, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    for (const h of holes){
+      const hg = ctx.createRadialGradient(h.x, h.y - 8, 4, h.x, h.y, HR);
+      hg.addColorStop(0, "#1f1418"); hg.addColorStop(1, "#5b3b43");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h.x, h.y, HR, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#e9c46a"; ctx.lineWidth = 5; ctx.stroke();
+    }
+    const r = BR * ball.s;
+    ctx.fillStyle = "rgba(90,50,60,.18)"; ctx.beginPath(); ctx.ellipse(ball.x + 5, ball.y + 9, r, r * .8, 0, 0, 7); ctx.fill();
+    const pg = ctx.createRadialGradient(ball.x - r * .35, ball.y - r * .4, r * .1, ball.x, ball.y, r);
+    pg.addColorStop(0, "#ffffff"); pg.addColorStop(.55, "#f4e2e5"); pg.addColorStop(1, "#d3b0b7");
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(ball.x, ball.y, r, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.beginPath(); ctx.ellipse(ball.x - r * .35, ball.y - r * .45, r * .22, r * .14, -.6, 0, 7); ctx.fill();
+  }
+  function step(t){
+    const dt = Math.min(.033, (t - last) / 1000); last = t;
+    if (active && !hole){
+      let ax = tilt.x * 1500, ay = tilt.y * 1500;
+      if (drag){ ax = (drag.x - ball.x) * 30 - ball.vx * 7; ay = (drag.y - ball.y) * 30 - ball.vy * 7; }
+      ball.vx += ax * dt; ball.vy += ay * dt;
+      const f = Math.pow(.4, dt); ball.vx *= f; ball.vy *= f;
+      ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+      const dx = ball.x - C, dy = ball.y - C, d = Math.hypot(dx, dy), lim = R - 12 - BR;
+      if (d > lim){
+        const nx = dx / d, ny = dy / d; ball.x = C + nx * lim; ball.y = C + ny * lim;
+        const vn = ball.vx * nx + ball.vy * ny;
+        if (vn > 0){ ball.vx -= 1.5 * vn * nx; ball.vy -= 1.5 * vn * ny; }
+      }
+      for (const h of holes) if (Math.hypot(ball.x - h.x, ball.y - h.y) < HR - 10){ capture(h); break; }
+    }
+    if (hole){
+      const k = Math.min(1, dt * 10);
+      ball.x += (hole.x - ball.x) * k; ball.y += (hole.y - ball.y) * k;
+      ball.s = Math.max(.3, ball.s - dt * 1.6);
+    }
+    draw();
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  return {
+    start,
+    autoReveal(){ if (!gameReady || hole) return; active = true; capture(holes[Math.floor(Math.random() * holes.length)]); },
+    stop(){ window.removeEventListener("deviceorientation", onOri); },
+  };
 }
 
 /* 刮刮樂 */

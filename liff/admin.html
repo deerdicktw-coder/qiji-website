@@ -107,6 +107,12 @@
   .pill{display:inline-block; font-size:12px; padding:2px 10px; border-radius:99px; white-space:nowrap}
   .pill.unused{background:#e3f4ea; color:var(--ok)} .pill.used{background:#eee; color:#555} .pill.expired{background:#fdecea; color:var(--danger)}
   .more{display:block; margin:14px auto 0}
+  .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(179,38,30,.35)}
+  .btn.danger:hover{background:#fdecea}
+  .rtools .spacer{flex:1}
+  .rowdel{appearance:none; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; padding:4px 8px; border-radius:8px; white-space:nowrap}
+  .rowdel:hover{color:var(--danger); background:#fdecea}
+  .rowdel:disabled{opacity:.4; cursor:default}
   .check{display:flex; gap:10px; align-items:flex-start; font-size:14px; color:var(--ink); line-height:1.5}
   .check input{margin-top:2px; flex:none}
   .check small{display:block; color:var(--muted); font-size:12px}
@@ -185,6 +191,8 @@
         <select id="campaignSel" aria-label="選擇活動期間"></select>
         <button class="btn plain" id="refreshBtn">重新整理</button>
         <button class="btn secondary" id="csvBtn">匯出 Excel（CSV）</button>
+        <span class="spacer"></span>
+        <button class="btn danger" id="clearBtn">清空這期全部紀錄</button>
       </div>
       <p class="hint" id="campaignHint" style="margin:6px 0 0"></p>
     </section>
@@ -199,7 +207,7 @@
 
     <section>
       <h2>各獎項抽出狀況</h2>
-      <p class="hint">「設定機率」是目前的設定；活動中途改過機率的話，和實際比例會有落差。</p>
+      <p class="hint">「設定機率」是目前的設定；活動中途改過機率的話，和實際比例會有落差。這裡的數字由參加名單計算，刪除名單中的紀錄後會自動更新。</p>
       <div id="prizeTable"></div>
     </section>
 
@@ -564,7 +572,7 @@ $("redeemBtn").addEventListener("click", () => redeemAction("/redeem", `確認�
 $("undoBtn").addEventListener("click", () => redeemAction("/redeem/undo", "確定要取消這組兌換碼的「已使用」標記嗎？"));
 
 /* ---------- 抽獎紀錄與成效 ---------- */
-let recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
+let campaignTotal = 0, recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
 const PAGE = 100;
 const STATUS_PILL = { unused:"未使用", used:"已兌換", expired:"已過期" };
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "—";
@@ -590,6 +598,7 @@ async function loadRecords(campaign){
   if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
   if (!r.ok){ $("tiles").replaceChildren(el("div", { class:"empty", text:(r.errors || ["讀取失敗"]).join("、") })); return; }
   curCampaign = r.campaign;
+  campaignTotal = r.total;
 
   // 活動期間選單（目前這期一定列在裡面）
   const list = r.campaigns.some(c => c.campaign === r.campaign) ? r.campaigns : [{ campaign:r.campaign, count:0 }, ...r.campaigns];
@@ -669,7 +678,7 @@ async function loadList(reset){
   if (reset || !tbody){
     if (!r.total){ $("listTable").replaceChildren(el("div", { class:"empty", text: q ? "找不到符合的紀錄" : "這期還沒有人參加" })); $("moreBtn").hidden = true; return; }
     tbody = el("tbody");
-    const head = el("tr", {}, ...["抽獎時間", "LINE 名稱", "獎項", "兌換碼", "使用期限", "狀態"].map(h => el("th", { text:h })));
+    const head = el("tr", {}, ...["抽獎時間", "LINE 名稱", "獎項", "兌換碼", "使用期限", "狀態", ""].map(h => el("th", { text:h })));
     $("listTable").replaceChildren(el("div", { style:"overflow-x:auto" }, el("table", { class:"data" }, el("thead", {}, head), tbody)));
   }
   for (const x of r.rows){
@@ -683,10 +692,44 @@ async function loadList(reset){
       el("td", { class:"mono", text:x.code }),
       el("td", { text:x.deadline ? x.deadline.replace(/-/g, "/") : "不限" }),
       el("td", {}, status),
+      el("td", {}, delBtn(x)),
     ));
   }
   listOffset += r.rows.length;
   $("moreBtn").hidden = listOffset >= r.total;
+}
+
+/* ---------- 刪除紀錄 ---------- */
+function delBtn(x){
+  const b = el("button", { class:"rowdel", type:"button", text:"刪除", title:"刪除這筆紀錄" });
+  b.addEventListener("click", async () => {
+    const msg = `確定刪除這筆抽獎紀錄？\n\n${x.name || "（未提供名稱）"}　${x.prize.title}\n兌換碼：${x.code}`
+      + (x.status === "used" ? "\n（這張已兌換過）" : "")
+      + "\n\n刪除後無法復原，兌換碼會失效，這位客人可以再抽一次。";
+    if (!confirm(msg)) return;
+    b.disabled = true;
+    const r = await api("POST", "/draws/delete", { code:x.code });
+    if (r.httpStatus === 401){ b.disabled = false; if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (!r.ok){ b.disabled = false; alert((r.errors || ["刪除失敗"]).join("\n")); return; }
+    await loadRecords(curCampaign);
+  });
+  return b;
+}
+
+async function clearAll(){
+  const label = campaignLabel(curCampaign);
+  if (!campaignTotal){ alert("這期沒有紀錄可以刪除。"); return; }
+  const typed = prompt(`即將刪除「${label}」這期的全部 ${campaignTotal} 筆抽獎紀錄，所有兌換碼都會失效，客人可以重新抽獎。\n刪除後無法復原，建議先按「匯出 Excel」備份。\n\n確定要刪除的話，請輸入「刪除」兩個字：`);
+  if (typed === null) return;
+  if (typed.trim() !== "刪除"){ alert("輸入的不是「刪除」，沒有刪除任何資料。"); return; }
+  $("clearBtn").disabled = true;
+  try{
+    const r = await api("POST", "/draws/clear", { campaign:curCampaign, confirm:curCampaign });
+    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (!r.ok){ alert((r.errors || ["刪除失敗"]).join("\n")); return; }
+    alert(`已刪除 ${r.deleted} 筆紀錄。`);
+    await loadRecords(curCampaign);
+  }finally{ $("clearBtn").disabled = false; }
 }
 
 // 匯出 CSV（Excel 可直接開）。開頭是 = + - @ 的欄位前面加 '，避免客人把 LINE 名稱取成公式（CSV 注入）
@@ -715,6 +758,7 @@ async function exportCsv(){
 $("campaignSel").addEventListener("change", e => loadRecords(e.target.value));
 $("refreshBtn").addEventListener("click", () => loadRecords(curCampaign));
 $("csvBtn").addEventListener("click", exportCsv);
+$("clearBtn").addEventListener("click", clearAll);
 $("moreBtn").addEventListener("click", () => loadList(false));
 $("listQ").addEventListener("input", () => { clearTimeout(listQTimer); listQTimer = setTimeout(() => loadList(true), 300); });
 

@@ -625,7 +625,8 @@ function buildBlow(g, style){
     <div class="meter on"><i id="blBar"></i></div>
     <p class="ghint" id="blHint">${candle ? "按下開始，對著手機下方的麥克風吹熄蠟燭" : "按下開始，對著手機下方的麥克風吹散蒲公英"}</p>`;
   const cv = $("blCanvas"), ctx = cv.getContext("2d"), W = 600, H = 600;
-  let energy = 0, mic = null, noise = 0.01, calibUntil = 0, started = false, tapMode = false, tapBoost = 0, finished = false, last = performance.now(), clock = 0;
+  let energy = 0, mic = null, noise = 0.005, calibUntil = 0, started = false, tapMode = false, tapBoost = 0, finished = false, last = performance.now(), clock = 0;
+  let micOpenedAt = 0, micPeak = 0, rawLevel = 0;
 
   // 蒲公英種子
   const N = 52, head = { x:300, y:250 };
@@ -635,18 +636,30 @@ function buildBlow(g, style){
   // 蠟燭
   const candles = [215, 300, 385].map(x => ({ x, out:false, smoke:[] }));
 
-  async function openMic(){
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("no mic");
-    const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+  // 注意：iPhone 規定聲音處理（AudioContext）必須在「按下按鈕的當下」建立並啟動，
+  // 不能等麥克風權限視窗關掉之後才啟動，否則會一直停在暫停狀態、收不到聲音。所以這裡不能有 await 在前面。
+  function openMic(){
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("no mic"));
     const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC(); await ac.resume();
-    const an = ac.createAnalyser(); an.fftSize = 1024;
-    ac.createMediaStreamSource(stream).connect(an);
-    const buf = new Float32Array(an.fftSize);
-    return {
-      level(){ an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i]; return Math.sqrt(sum / buf.length); },
-      stop(){ stream.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); },
-    };
+    if (!AC) return Promise.reject(new Error("no audio"));
+    const ac = new AC();
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+    const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000));
+    return Promise.race([navigator.mediaDevices.getUserMedia({ audio:true }), timeout]).then(stream => {
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+      const an = ac.createAnalyser(); an.fftSize = 1024;
+      ac.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);          // byte 版本相容性最好
+      return {
+        ac,
+        level(){
+          an.getByteTimeDomainData(buf);
+          let sum = 0; for (let i = 0; i < buf.length; i++){ const v = (buf[i] - 128) / 128; sum += v * v; }
+          return Math.sqrt(sum / buf.length);
+        },
+        stop(){ stream.getTracks().forEach(t => t.stop()); ac.close().catch(() => {}); },
+      };
+    }).catch(e => { ac.close().catch(() => {}); throw e; });
   }
   function stopMic(){ if (mic){ mic.stop(); mic = null; } }
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopMic(); });
@@ -658,10 +671,12 @@ function buildBlow(g, style){
   async function start(){
     if (started || !gameReady) return;
     started = true;
+    $("blHint").textContent = "正在開啟麥克風…";
     try{
-      mic = await openMic();
-      calibUntil = performance.now() + 600;           // 先聽 0.6 秒環境音，當作基準
-      $("blHint").textContent = candle ? "用力吹！把蠟燭吹熄 🎂" : "用力吹！把蒲公英吹散 🌼";
+      mic = await openMic();                          // openMic 內部第一步就在按下的當下啟動聲音處理
+      micOpenedAt = performance.now();
+      calibUntil = micOpenedAt + 500;                 // 先聽 0.5 秒環境音，當作基準
+      $("blHint").textContent = candle ? "對著手機底部吹氣！把蠟燭吹熄 🎂" : "對著手機底部吹氣！把蒲公英吹散 🌼";
     }catch{
       useTap("無法使用麥克風，改成連續點畫面來吹氣 👆");
     }
@@ -756,9 +771,12 @@ function buildBlow(g, style){
     const dt = Math.min(.05, (t - last) / 1000); last = t; clock += dt;
     let level = 0;
     if (mic && !finished){
-      const v = mic.level();
-      if (t < calibUntil) noise = Math.max(noise, v);
-      else level = clamp((v - Math.max(.05, noise * 2.5)) / .22, 0, 1);
+      const v = mic.level(); rawLevel = v; micPeak = Math.max(micPeak, v);
+      if (t < calibUntil) noise = Math.min(.04, Math.max(noise, v));   // 環境音基準，最多 0.04（避免一開始就在吹，門檻被墊太高）
+      else level = clamp((v - Math.max(.02, noise * 2)) / .12, 0, 1);
+      // 麥克風開了 3 秒都完全沒聲音（有些 App 內瀏覽器會給靜音），自動改用點擊
+      if (t - micOpenedAt > 3000 && micPeak < .003){ stopMic(); useTap("這支手機在 LINE 裡收不到麥克風聲音，改成連續點畫面來吹氣 👆"); }
+      if (DEBUG) log({ mic: rawLevel.toFixed(3), peak: micPeak.toFixed(3), noise: noise.toFixed(3), level: level.toFixed(2), audio: mic && mic.ac.state, energy: energy.toFixed(0) });
     }
     if (tapMode){ level = Math.max(level, tapBoost); tapBoost *= Math.pow(.03, dt); }
     if (!finished){
@@ -768,6 +786,8 @@ function buildBlow(g, style){
       if (energy >= 100) finish();
     }
     $("blBar").style.width = energy + "%";
+    // 外圈光暈跟著音量變化，讓客人知道麥克風有收到聲音
+    cv.parentElement.style.boxShadow = `0 0 0 ${Math.round(level * 14)}px rgba(219,135,144,.35), 0 12px 40px rgba(189,104,117,.18)`;
     ctx.clearRect(0, 0, W, H);
     candle ? renderCandle(finished ? 0 : level, dt) : renderDandelion(finished ? .4 : level, dt);
     requestAnimationFrame(tick);

@@ -57,6 +57,9 @@
   .result p{font-size:14px; color:var(--muted); line-height:1.7; margin-bottom:20px}
   .result .code{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:15px; letter-spacing:.1em; background:var(--blue-soft); border-radius:8px; padding:8px; margin-bottom:20px}
   .result .btn + .btn{margin-top:6px}
+  .result .deadline{font-size:13px; color:var(--rose-deep); margin:-10px 0 20px}
+  .result .deadline:empty{display:none}
+  .btn:disabled{opacity:.5; cursor:default}
 
   .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px);
          background:var(--ink); color:var(--paper); font-size:14px; padding:10px 18px; border-radius:99px; transition:transform .3s; max-width:90vw; text-align:center}
@@ -71,13 +74,13 @@
 </head>
 <body>
   <div class="brand">QIJI SKIN · 淇肌淨膚</div>
-  <h1>搖一搖抽好禮</h1>
+  <h1 id="title">搖一搖抽好禮</h1>
   <p class="sub" id="sub">每天一次機會，搖動手機抽專屬優惠</p>
 
   <div class="stage">
     <div class="box idle" id="box">🎁</div>
     <div class="meter" id="meter"><i id="meterBar"></i></div>
-    <button class="btn" id="startBtn">開始搖一搖</button>
+    <button class="btn" id="startBtn" disabled>載入中…</button>
     <button class="btn ghost" id="tapBtn" hidden>搖不動？直接點我抽</button>
 
     <div class="result" id="result">
@@ -86,6 +89,7 @@
       <h2 id="rTitle"></h2>
       <p id="rDesc"></p>
       <div class="code" id="rCode"></div>
+      <div class="deadline" id="rDeadline"></div>
       <button class="btn" id="sendBtn">傳到聊天室並領取</button>
       <button class="btn ghost" id="closeBtn">關閉</button>
     </div>
@@ -102,19 +106,37 @@
 // 留空 = 示範模式：可以在一般瀏覽器測試，但不會傳訊息到聊天室
 const LIFF_ID = "2013139763-w2Hj0BnW";
 
-// 獎項（weight 是相對機率）。原型階段由前端抽，正式版要改到後端決定，避免被改程式碼作弊
-const PRIZES = [
-  { id:"WAX90",   weight:30, emoji:"✨", title:"熱蠟除毛 9 折", desc:"單次熱蠟除毛療程享 9 折，7 天內預約有效" },
-  { id:"FACIAL",  weight:25, emoji:"🌸", title:"臉部保養加購 8 折", desc:"任一臉部療程加購項目享 8 折" },
-  { id:"POINT50", weight:30, emoji:"💎", title:"會員點數 +50", desc:"到店出示此訊息，由服務人員為您加點" },
-  { id:"MASSAGE", weight:12, emoji:"💆", title:"肩頸按摩加碼 10 分鐘", desc:"本次療程免費加贈肩頸放鬆 10 分鐘" },
-  { id:"JACKPOT", weight:3,  emoji:"🎉", title:"指定療程免費體驗", desc:"大獎！請直接傳到聊天室，由專人與您約時間" },
+// 活動與獎項設定由「搖一搖設定」網頁編輯，存成同資料夾的 shake-config.json
+// 讀不到設定檔時，改用下面的預設值
+const CONFIG_URL = "shake-config.json";
+
+const DEFAULT_SETTINGS = {
+  title: "搖一搖抽好禮",                      // 頁面標題
+  sub: "每天一次機會，搖動手機抽專屬優惠",      // 標題下方說明
+  start: "",                                  // 活動開始日（YYYY-MM-DD，空白 = 不限）
+  end: "",                                    // 活動結束日（當天仍可抽，空白 = 不限）
+  foot: "優惠以門市公告為準",                  // 頁面底部備註
+  chatEnd: "我想預約使用！",                   // 傳到聊天室訊息的最後一句
+  shakes: 6,                                  // 大約要甩幾下才開獎
+  threshold: 22,                              // 搖晃靈敏度門檻（越小越容易觸發）
+};
+
+// weight = 機率權重；validity = 使用期限，天數（"7" = 抽中後 7 天內）或日期（"2026-12-31"），空白 = 不限
+// 原型階段由前端抽，正式版要改到後端決定，避免被改程式碼作弊
+const DEFAULT_PRIZES = [
+  { id:"WAX90",   enabled:true, weight:30, emoji:"✨", title:"熱蠟除毛 9 折",        desc:"單次熱蠟除毛療程享 9 折",           validity:"7" },
+  { id:"FACIAL",  enabled:true, weight:25, emoji:"🌸", title:"臉部保養加購 8 折",    desc:"任一臉部療程加購項目享 8 折",        validity:"14" },
+  { id:"POINT50", enabled:true, weight:30, emoji:"💎", title:"會員點數 +50",         desc:"到店出示此訊息，由服務人員為您加點", validity:"30" },
+  { id:"MASSAGE", enabled:true, weight:12, emoji:"💆", title:"肩頸按摩加碼 10 分鐘", desc:"本次療程免費加贈肩頸放鬆 10 分鐘",   validity:"14" },
+  { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
 ];
 
-// 搖晃靈敏度：每次「有效甩動」的門檻（m/s²，三軸變化量總和）。手機上覺得太難就調低
-const SHAKE_THRESHOLD = 22;
-// 每次有效甩動增加的能量（%），能量滿 100 就開獎；停下來會慢慢掉
-const ENERGY_PER_PEAK = 18;
+let SETTINGS = { ...DEFAULT_SETTINGS };
+let PRIZES = DEFAULT_PRIZES;
+
+// 以下由設定檔推算
+let SHAKE_THRESHOLD = 22;            // 每次「有效甩動」門檻（m/s²，三軸變化量總和）
+let ENERGY_PER_PEAK = 18;            // 每次有效甩動增加的能量（%），滿 100 開獎
 const ENERGY_DECAY = 22;             // 停下來時每秒掉多少 %
 const NO_SENSOR_TIMEOUT = 2500;      // 開始後幾毫秒內沒收到感測器資料 → 顯示點擊備案
 
@@ -149,7 +171,7 @@ async function initLiff(){
     liffReady = true;
     if (liff.isLoggedIn()){
       const p = await liff.getProfile().catch(() => null);
-      if (p){ profileName = p.displayName; $("sub").textContent = `${profileName}，每天一次機會，搖動手機抽專屬優惠`; }
+      if (p) profileName = p.displayName;
     }
   }catch(e){
     console.error(e);
@@ -157,11 +179,58 @@ async function initLiff(){
   }
 }
 
+/* ---------- 日期工具 ---------- */
+const WEEK = "日一二三四五六";
+function parseDate(v){
+  const m = String(v || "").trim().match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);
+  return m ? `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}` : "";
+}
+function addDays(ymd, n){
+  const [y,m,d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d + n).toLocaleDateString("sv");
+}
+function fmtDate(ymd){
+  const [y,m,d] = ymd.split("-").map(Number);
+  return `${y}/${m}/${d}（${WEEK[new Date(y, m - 1, d).getDay()]}）`;
+}
+// 依獎項的 validity 算出使用期限（YYYY-MM-DD），沒有期限回傳 ""
+function deadlineFor(prize){
+  const v = String(prize.validity || "").trim();
+  if (!v) return "";
+  if (/^\d+$/.test(v)) return addDays(TODAY, Number(v));
+  return parseDate(v);
+}
+
+/* ---------- 讀取設定檔 ---------- */
+async function loadConfig(){
+  try{
+    const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch(CONFIG_URL + "?t=" + Date.now(), { signal: ctrl.signal, cache: "no-store" });
+    clearTimeout(t);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const cfg = await res.json();
+    SETTINGS = { ...DEFAULT_SETTINGS, ...(cfg.settings || {}) };
+    const prizes = (cfg.prizes || []).filter(p => p.enabled !== false && Number(p.weight) > 0 && p.id && p.title)
+                                     .map(p => ({ ...p, weight: Number(p.weight), emoji: p.emoji || "🎁" }));
+    if (prizes.length) PRIZES = prizes;
+    else throw new Error("設定檔裡沒有啟用中的獎項");
+  }catch(e){
+    console.warn("讀取設定檔失敗，改用預設值：", e);
+    if (DEBUG) toast("設定檔讀取失敗：" + e.message, 5000);
+  }
+  SHAKE_THRESHOLD = Number(SETTINGS.threshold) || DEFAULT_SETTINGS.threshold;
+  ENERGY_PER_PEAK = 100 / Math.max(1, Number(SETTINGS.shakes) || DEFAULT_SETTINGS.shakes) + 2;  // +2 抵銷搖動間的衰減
+}
+
 /* ---------- 每日一次（原型用 localStorage，正式版改後端依 userId 記錄） ---------- */
 function loadToday(){
   try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); return s && s.date === TODAY ? s : null; }catch{ return null; }
 }
-function saveToday(prize, code){ localStorage.setItem(STORE_KEY, JSON.stringify({ date:TODAY, prizeId:prize.id, code })); }
+// 連同獎項內容與期限一起存，之後改試算表也不會影響已抽到的結果
+function saveToday(prize, code, deadline){
+  const { id, emoji, title, desc } = prize;
+  localStorage.setItem(STORE_KEY, JSON.stringify({ date:TODAY, code, deadline, prize:{ id, emoji, title, desc } }));
+}
 
 /* ---------- 搖晃偵測 ---------- */
 async function start(){
@@ -255,13 +324,13 @@ function reveal(){
   done = true;
   stopListening();
   if (navigator.vibrate) navigator.vibrate([80,40,160]);
-  const prize = drawPrize(), code = makeCode(prize);
-  saveToday(prize, code);
-  showResult(prize, code, true);
+  const prize = drawPrize(), code = makeCode(prize), deadline = deadlineFor(prize);
+  saveToday(prize, code, deadline);
+  showResult(prize, code, deadline, true);
 }
 
-function showResult(prize, code, celebrate){
-  currentPrize = { prize, code };
+function showResult(prize, code, deadline, celebrate){
+  currentPrize = { prize, code, deadline };
   $("box").style.display = "none";
   $("meter").classList.remove("on");
   $("startBtn").hidden = true;
@@ -271,6 +340,7 @@ function showResult(prize, code, celebrate){
   $("rTitle").textContent = prize.title;
   $("rDesc").textContent = prize.desc;
   $("rCode").textContent = code;
+  $("rDeadline").textContent = deadline ? `使用期限：${fmtDate(deadline)} 前` : "";
   $("sendBtn").hidden = !(liffReady && liff.isInClient());
   $("result").classList.add("on");
   if (celebrate) confetti();
@@ -293,8 +363,9 @@ function confetti(){
 /* ---------- 傳回聊天室 ---------- */
 async function sendToChat(){
   if (!currentPrize) return;
-  const { prize, code } = currentPrize;
-  const text = `🎁 我在「搖一搖抽好禮」抽到了：${prize.title}\n兌換碼：${code}\n我想預約使用！`;
+  const { prize, code, deadline } = currentPrize;
+  const text = `🎁 我在「${SETTINGS.title}」抽到了：${prize.title}\n兌換碼：${code}` +
+               (deadline ? `\n使用期限：${fmtDate(deadline)} 前` : "") + (SETTINGS.chatEnd ? "\n" + SETTINGS.chatEnd : "");
   try{
     await liff.sendMessages([{ type:"text", text }]);
     toast("已傳到聊天室 ✓");
@@ -316,13 +387,31 @@ if (DEBUG){
   window.addEventListener("keydown", e => { if (e.code === "Space" && listening){ e.preventDefault(); gotMotion = true; peak(); } });
 }
 
-initLiff().then(() => {
+Promise.all([initLiff(), loadConfig()]).then(() => {
+  $("title").textContent = SETTINGS.title;
+  document.title = `${SETTINGS.title}｜淇肌淨膚`;
+  $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;
+  if (SETTINGS.foot && !$("foot").textContent.startsWith("LIFF")) $("foot").textContent = (LIFF_ID ? "" : "示範模式 · ") + SETTINGS.foot;
+
   const today = loadToday();
-  if (today){
-    const prize = PRIZES.find(p => p.id === today.prizeId) || PRIZES[0];
-    showResult(prize, today.code, false);
-  }
+  if (today && today.prize){ showResult(today.prize, today.code, today.deadline || "", false); return; }
+
+  // 活動期間檢查
+  const start = parseDate(SETTINGS.start), end = parseDate(SETTINGS.end);
+  if (start && TODAY < start){ closed(`活動將於 ${fmtDate(start)} 開始，敬請期待！`); return; }
+  if (end && TODAY > end){ closed("活動已結束，感謝您的參與 💕"); return; }
+  if (end) $("foot").textContent = `活動期間至 ${fmtDate(end)} · ` + $("foot").textContent;
+
+  $("startBtn").disabled = false;
+  $("startBtn").textContent = "開始搖一搖";
 });
+
+function closed(msg){
+  $("sub").textContent = msg;
+  $("startBtn").hidden = true;
+  $("box").classList.remove("idle");
+  $("box").style.opacity = ".45";
+}
 </script>
 </body>
 </html>

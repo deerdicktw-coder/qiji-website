@@ -543,6 +543,10 @@
     </div>
     <p class="hint" id="planHint" style="margin:8px 0 0"></p>
     <label class="check wide" style="margin-top:10px"><input type="checkbox" id="s-paused"><span>暫停活動<small>勾選後按下方「儲存」生效：客人打開抽獎頁會看到「目前沒有活動喔」的插圖畫面，不能抽。取消勾選再儲存就恢復；抽獎紀錄和期數都不變，已抽過的人恢復後也不能再抽。已抽到的兌換碼照常可以查看、核對。</small></span></label>
+    <label class="f" style="margin-top:10px;max-width:560px">沒有活動時，「優惠券」改連到（選填）
+      <input id="s-noEventUrl" maxlength="300" inputmode="url" placeholder="https://lin.ee/…（例如好友推薦優惠券）">
+      <small class="hint" style="margin:4px 0 0">暫停、還沒開始或已結束時，客人點圖文選單的「優惠券」會直接打開這個網址；留空就顯示「目前沒有活動喔」畫面。已經抽到獎的客人仍先看到自己的兌換碼，下方多一個「介紹好友・領優惠券」按鈕。</small>
+    </label>
   </section>
 
   <div class="errors" id="errors"></div>
@@ -652,7 +656,7 @@ const DEFAULT_CONFIG = {
     { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
   ],
 };
-const S_KEYS = ["game","title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold","paused"];
+const S_KEYS = ["game","title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold","paused","noEventUrl"];
 const $ = id => document.getElementById(id);
 let prizes = [], dirty = false, busy = false;
 

@@ -1492,7 +1492,7 @@ function rmRenderStatus(){
     if (a.settings){
       const cur = a.current, ok = cur && cur.upToDate;
       const v = el("span");
-      v.append(el("span", { class: ok ? "okc" : "badc", text: cur ? `「${cur.label}」` : "（沒有設定預設選單）" }));
+      v.append(el("span", { class: ok ? "okc" : "badc", text: cur ? `「${cur.label}」` : "後台設定的選單（API 沒有設定預設選單）" }));
       if (ok) v.append(" ✓");
       else if (cur && cur.label === exp) v.append(a.settings.auto ? "（舊版設定）→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "（舊版設定）→ 按「立即套用」更新");
       else v.append(a.settings.auto ? "　→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "　→ 自動切換沒開，按「立即套用」才會更新");
@@ -1501,9 +1501,17 @@ function rmRenderStatus(){
       if (p2 && p2.enabled) row("第二頁", `開啟：主選單${RM_POS[p2.entry]}「${a.settings.buttons[p2.entry].label}」翻到第二頁`);
       if (a.pendingBatch) row("排隊中", `有 ${a.pendingBatch} 筆「把翻過頁的好友換到新選單」在等 LINE 處理（LINE 每小時最多 3 次，每小時會自動再送）`);
       if (a.mine) row("你自己", `正在測試「${a.mine.label}」（只有你看得到，看不到自動切換）`);
+      const lm = a.lineMenus;
+      if (lm) row("LINE 上的選單", lm.others.length
+        ? `共 ${lm.total} 個，其中 ${lm.others.length} 個不是這個網頁建立的：` + lm.others.map(m => `「${m.name || "未命名"}」${m.isDefault ? "（目前預設）" : ""}`).join("、")
+        : `共 ${lm.total} 個，都是這個網頁建立的`);
       row("下一個節慶", a.next ? `${a.next.name}（${fmtDay(a.next.from)} 起）` : "（沒有）");
       if (a.lastDay && rmDays(today, a.lastDay) < 45) row("提醒", `排程只排到 ${fmtDay(a.lastDay)}，記得補下一年的日期`);
-    } else row("所有好友目前看到", a.current ? `「${a.current.label}」` : "（沒有設定預設選單）");
+    } else {
+      row("所有好友目前看到", a.current ? `「${a.current.label}」` : "後台設定的選單（API 沒有設定預設選單）");
+      const lm = a.lineMenus;
+      if (lm) row("LINE 上的選單", lm.total ? `共 ${lm.total} 個：` + lm.others.map(m => `「${m.name || "未命名"}」${m.isDefault ? "（目前預設）" : ""}`).join("、") : "沒有任何用 API 建立的選單（後台做的選單不會列在這裡）");
+    }
     const pic = a.bot.pictureUrl ? el("img", { class:"pic", src:a.bot.pictureUrl, alt:"" }) : el("span");
     const head = el("div", {}, el("b", { text:a.bot.displayName }), " ", el("span", { class:"hint", text:a.bot.basicId }));
     kids.push(el("div", { class:"rmstat" }, pic, el("div", {}, head, dl)));

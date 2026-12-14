@@ -564,6 +564,7 @@ async function requestDraw(){
   if (r.needFriend){ friendGate(r.oaId); return null; }
   if (r.record) return r;
   if (r.state === "notStarted") closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！");
+  else if (r.state === "paused") closed("活動暫停中，請稍後再回來看看 💕");
   else closed("活動已結束，感謝您的參與 💕");
   return null;
 }
@@ -1162,6 +1163,7 @@ async function boot(){
   if (status.record){ showResult(status.record, false); return; }
   if (status.state === "notStarted"){ closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！"); return; }
   if (status.state === "ended"){ closed("活動已結束，感謝您的參與 💕"); return; }
+  if (status.state === "paused"){ closed("活動暫停中，請稍後再回來看看 💕"); return; }
   if (status.needFriend){ friendGate(status.oaId); return; }
 
   $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;

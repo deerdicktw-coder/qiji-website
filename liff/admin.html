@@ -542,6 +542,7 @@
       <button class="btn danger" id="delPlanBtn">刪除</button>
     </div>
     <p class="hint" id="planHint" style="margin:8px 0 0"></p>
+    <label class="check wide" style="margin-top:10px"><input type="checkbox" id="s-paused"><span>暫停活動<small>勾選後按下方「儲存」生效：客人打開抽獎頁會看到「活動暫停中」，不能抽。取消勾選再儲存就恢復；抽獎紀錄和期數都不變，已抽過的人恢復後也不能再抽。已抽到的兌換碼照常可以查看、核對。</small></span></label>
   </section>
 
   <div class="errors" id="errors"></div>
@@ -651,7 +652,7 @@ const DEFAULT_CONFIG = {
     { id:"JACKPOT", enabled:true, weight:3,  emoji:"🎉", title:"指定療程免費體驗",     desc:"大獎！請直接傳到聊天室，由專人與您約時間", validity:"30" },
   ],
 };
-const S_KEYS = ["game","title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold"];
+const S_KEYS = ["game","title","sub","limit","start","end","foot","chatEnd","requireFriend","oaId","showOdds","shakes","threshold","paused"];
 const $ = id => document.getElementById(id);
 let prizes = [], dirty = false, busy = false;
 
@@ -963,8 +964,9 @@ function renderPlanBar(){
     el("option", { value:p.id, text: p.name + (p.id && p.id === plansData.activeId ? "　● 啟用中" : "") })));
   sel.value = curPlanId || "";
   const live = isLive();
-  $("planBadge").className = "pill " + (live ? "live" : "off");
-  $("planBadge").textContent = live ? "● 啟用中（客人看到的）" : "未啟用";
+  const cp = curPlan(), savedPaused = !!(cp && cp.config && cp.config.settings && cp.config.settings.paused);
+  $("planBadge").className = "pill " + (live && !savedPaused ? "live" : "off");
+  $("planBadge").textContent = live ? (savedPaused ? "⏸ 啟用中・暫停（客人不能抽）" : "● 啟用中（客人看到的）") : (savedPaused ? "未啟用・暫停" : "未啟用");
   $("activateBtn").hidden = live || !curPlanId;
   $("dupPlanBtn").disabled = busy || !curPlanId;
   $("renamePlanBtn").disabled = busy || !curPlanId;

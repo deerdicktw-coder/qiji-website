@@ -1475,8 +1475,12 @@ function rmRenderStatus(){
   $("rmActs").hidden = !(a.hasToken && a.bot && a.settings);
   if (!a.hasToken){
     const w = el("div", { class:"rmwarn" });
-    w.innerHTML = `這個帳號還沒有設定 channel access token，暫時不能切換選單（可以先編輯、儲存設定）。<br>
-      請在電腦的 <b>shake-worker</b> 資料夾執行 <code>npx wrangler secret put ${esc(a.tokenVar)}</code>，再貼上 token（LINE Developers → 該 channel → Messaging API → Channel access token）。`;
+    w.innerHTML = a.channelId
+      ? `這個帳號還沒有設定 token，暫時不能切換選單（可以先編輯、儲存設定）。<br>
+        到官方帳號後台「設定 → Messaging API」複製 <b>Channel secret</b>（Channel ID 應該是 ${esc(a.channelId)}），在電腦的 <b>shake-worker</b> 資料夾執行
+        <code>npx wrangler secret put ${esc(a.secretVar)}</code> 再貼上。不需要進 LINE Developers，也不會影響別的系統在用的 token。`
+      : `這個帳號還沒有設定 channel access token，暫時不能切換選單（可以先編輯、儲存設定）。<br>
+        請在電腦的 <b>shake-worker</b> 資料夾執行 <code>npx wrangler secret put ${esc(a.tokenVar)}</code>，再貼上 token（LINE Developers → 該 channel → Messaging API → Channel access token）。`;
     kids.push(w);
   } else if (a.error){
     kids.push(el("div", { class:"rmwarn", text:"無法連到這個官方帳號：" + a.error }));

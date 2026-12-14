@@ -27,6 +27,12 @@
   h1{font-family:var(--serif); font-size:28px; font-weight:600; margin:8px 0 4px; text-align:center}
   .sub{font-size:14px; color:var(--muted); text-align:center; line-height:1.7; min-height:48px}
 
+  /* 暫停活動：整頁換成「目前沒有活動喔」插圖 */
+  .paused-view{display:none; flex:1; width:100%; max-width:380px; flex-direction:column; align-items:center; justify-content:center; gap:14px; margin:12px 0 20px}
+  .paused-view img{width:100%; height:auto; border-radius:28px; box-shadow:0 14px 40px rgba(189,104,117,.18)}
+  .paused-view p{font-size:14px; color:var(--muted); text-align:center; line-height:1.7}
+  body.paused .paused-view{display:flex}
+  body.paused h1, body.paused .sub, body.paused .stage, body.paused .odds{display:none !important}
   .stage{flex:1; width:100%; max-width:360px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px}
   .box{width:180px; height:180px; border-radius:50%; background:var(--paper);
        display:grid; place-items:center; font-size:84px;
@@ -137,6 +143,10 @@
   <h1 id="title">搖一搖抽好禮</h1>
   <p class="sub" id="sub">活動期間每人一次機會，搖動手機抽專屬優惠</p>
 
+  <div class="paused-view" id="pausedView">
+    <img src="paused.webp" width="900" height="1000" alt="目前沒有活動喔，下一波好禮準備中，敬請期待" loading="lazy">
+    <p>加入官方帳號好友，下一波活動開始時不會錯過 💕</p>
+  </div>
   <div class="stage">
     <div class="box idle" id="box">🎁</div>
     <div class="meter" id="meter"><i id="meterBar"></i></div>
@@ -564,7 +574,7 @@ async function requestDraw(){
   if (r.needFriend){ friendGate(r.oaId); return null; }
   if (r.record) return r;
   if (r.state === "notStarted") closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！");
-  else if (r.state === "paused") closed("活動暫停中，請稍後再回來看看 💕");
+  else if (r.state === "paused") showPaused();
   else closed("活動已結束，感謝您的參與 💕");
   return null;
 }
@@ -1108,6 +1118,10 @@ function buildWheel(g){
 }
 
 /* ---------- 畫面狀態 ---------- */
+function showPaused(){
+  closed("目前沒有活動喔，下一波好禮準備中，敬請期待 💕");
+  document.body.classList.add("paused");
+}
 function closed(msg, btn, onClick){
   $("sub").textContent = msg;
   $("startBtn").hidden = !btn;
@@ -1163,7 +1177,7 @@ async function boot(){
   if (status.record){ showResult(status.record, false); return; }
   if (status.state === "notStarted"){ closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！"); return; }
   if (status.state === "ended"){ closed("活動已結束，感謝您的參與 💕"); return; }
-  if (status.state === "paused"){ closed("活動暫停中，請稍後再回來看看 💕"); return; }
+  if (status.state === "paused"){ showPaused(); return; }
   if (status.needFriend){ friendGate(status.oaId); return; }
 
   $("sub").textContent = (profileName ? profileName + "，" : "") + SETTINGS.sub;

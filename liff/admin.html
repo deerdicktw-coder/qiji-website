@@ -202,6 +202,69 @@
     .mrow{grid-template-columns:1fr auto}
     .mrow .role{grid-column:1/-1; justify-self:start}
   }
+
+  /* ---------- 圖文選單 ---------- */
+  .rmstat{display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; margin:12px 0 4px}
+  .rmstat img.pic{width:52px; height:52px; border-radius:50%; object-fit:cover; background:var(--rose-soft)}
+  .rmstat dl{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; margin:0; font-size:14px}
+  .rmstat dt{color:var(--muted)} .rmstat dd{margin:0}
+  .rmwarn{background:#fff6e5; color:#7a5200; border-radius:12px; padding:12px 16px; font-size:14px; line-height:1.7; margin:12px 0 0}
+  .rmwarn code{font-family:ui-monospace,Consolas,monospace; background:#fff; border-radius:6px; padding:2px 6px; user-select:all}
+  .rmacts{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:14px}
+  .rmacts select{min-width:160px}
+  .okc{color:var(--ok); font-weight:600} .badc{color:var(--danger); font-weight:600}
+  .rmbtns{display:grid; grid-template-columns:minmax(260px,1fr) 1.4fr; gap:18px; align-items:start}
+  .rmbtnrow{display:grid; grid-template-columns:52px 1fr 2fr; gap:8px; align-items:center; margin-bottom:8px}
+  .rmbtnrow .pos{font-size:13px; color:var(--muted)}
+  .rmbtnrow > div{display:flex; flex-direction:column; gap:3px; min-width:0}
+  .rmbtnrow input{width:100%}
+  .rmpv{position:relative; border-radius:10px; overflow:hidden; background:var(--rose-soft); aspect-ratio:2500/1686}
+  .rmpv img{width:100%; height:100%; display:block; object-fit:cover}
+  .rmpv .ov{position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-rows:1fr 1fr}
+  .rmpv .ov span{border:1px dashed rgba(255,255,255,.9); display:flex; align-items:flex-end; justify-content:center; padding:4px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.7); text-align:center}
+  .imgpick{display:flex; gap:8px; align-items:center; min-width:0}
+  .imgpick select{flex:1; min-width:0}
+  .imgpick img{width:74px; aspect-ratio:2500/1686; object-fit:cover; border-radius:6px; background:var(--rose-soft); flex:none}
+  .rmrow{display:grid; grid-template-columns:minmax(100px,1fr) 142px 142px minmax(220px,2fr) minmax(110px,1fr) auto; gap:8px; align-items:center; padding:10px 0; border-top:1px solid var(--hairline)}
+  .rmrow input{width:100%}
+  .imgpick select{min-width:110px}
+  .rmrow.head{border-top:0; padding:0 0 4px; font-size:12px; color:var(--muted)}
+  .rmrow.past > *:not(.rmrowact){opacity:.45}
+  .rmrow.now{background:linear-gradient(90deg,rgba(46,125,79,.08),transparent); border-radius:10px}
+  .rmrow .tag{font-size:12px; display:block; margin-top:2px; color:var(--muted)}
+  .rmrow.now .tag{color:var(--ok); font-weight:600}
+  .rmrowact{display:flex; gap:4px}
+  .rmlib{display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; margin-top:14px}
+  .rmimg{border:1px solid var(--hairline); border-radius:10px; overflow:hidden; background:#fff; font-size:13px}
+  .rmimg img{width:100%; aspect-ratio:2500/1686; object-fit:cover; display:block; background:var(--rose-soft)}
+  .rmimg .meta{padding:8px 10px; display:flex; flex-direction:column; gap:2px}
+  .rmimg .meta b{font-weight:600; overflow-wrap:anywhere}
+  .rmimg .meta span{color:var(--muted); font-size:12px}
+  .rmimg .acts{display:flex; gap:4px; padding:0 6px 6px}
+  .rmlog{list-style:none; margin:0; padding:0; font-size:14px}
+  .rmlog li{padding:6px 0; border-top:1px solid var(--hairline); display:flex; gap:12px}
+  .rmlog li:first-child{border-top:0}
+  .rmlog time{color:var(--muted); font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums}
+  .rmlog li.bad{color:var(--danger)}
+  @media (max-width:820px){ .rmbtns{grid-template-columns:1fr} }
+  @media (max-width:1000px){
+    .rmrow.head{display:none}
+    .rmrow{grid-template-columns:1fr 1fr; background:#fff; border:1px solid var(--hairline); border-radius:12px; padding:12px; margin-top:10px}
+    .rmrow .full{grid-column:1/-1}
+    .rmrow > *{min-width:0}
+    .rmrow .imgpick{flex-wrap:wrap}
+    .rmrow .imgpick::before{flex-basis:100%; margin-bottom:0 !important}
+    .rmrow input[type=date]{min-width:0; padding-left:8px; padding-right:6px}
+    .rmrow [data-label]::before{content:attr(data-label); display:block; font-size:12px; color:var(--muted); margin-bottom:4px}
+    .rmrowact{grid-column:1/-1; justify-content:flex-end; border-top:1px dashed var(--hairline); padding-top:8px}
+  }
+  @media (max-width:600px){
+    .rmbtnrow{grid-template-columns:1fr 1fr}
+    .rmbtnrow .pos{grid-column:1/-1}
+    .rmacts .btn{font-size:13px; padding:8px 14px}
+    .rmacts select{flex:1 1 100%}
+    .rmlib{grid-template-columns:1fr 1fr; gap:8px}
+  }
 </style>
 </head>
 <body>
@@ -213,6 +276,7 @@
     <button type="button" data-tab="records">抽獎紀錄</button>
     <button type="button" data-tab="settings">活動設定</button>
     <button type="button" data-tab="members">人員名單</button>
+    <button type="button" data-tab="richmenu">圖文選單</button>
   </nav>
 </header>
 
@@ -314,6 +378,84 @@
     </section>
   </div>
 
+  <div id="tab-richmenu" hidden>
+    <section class="plans">
+      <h2>圖文選單</h2>
+      <div class="rtools">
+        <select id="rmAcct" aria-label="選擇官方帳號"></select>
+        <span class="spacer"></span>
+        <button class="btn plain" id="rmReload" type="button">重新整理</button>
+      </div>
+      <div id="rmStatus"><p class="hint">載入中…</p></div>
+      <div class="rmacts" id="rmActs" hidden>
+        <button class="btn primary" id="rmApply" type="button">立即套用今天的選單</button>
+        <select id="rmTestSel" aria-label="要測試的選單"></select>
+        <button class="btn plain" id="rmTest" type="button">只給我測試</button>
+        <button class="btn plain" id="rmUntest" type="button" hidden>取消我的測試選單</button>
+      </div>
+      <p class="hint" id="rmMsg" style="margin:10px 0 0"></p>
+    </section>
+
+    <div class="errors" id="rmErrors"></div>
+
+    <div id="rmForm" hidden>
+      <section>
+        <h2>自動切換</h2>
+        <label class="check"><input type="checkbox" id="rmAuto"><span>每天依節慶日期自動切換
+          <small>開啟後每小時檢查一次：日期一到（台灣時間約 00:05）就換成該節慶的選單，節慶結束換回「平常選單」。所有好友都會看到。</small></span></label>
+        <div class="rmacts" id="rmCopyBox" hidden>
+          <button class="btn secondary" id="rmCopyFrom" type="button"></button>
+          <span class="hint" style="margin:0">這個帳號還沒有設定，可以先複製另一個帳號的按鈕、圖片與排程。</span>
+        </div>
+      </section>
+
+      <section>
+        <h2>按鈕與連結</h2>
+        <p class="hint">6 格位置固定（上排 3 格、下排 3 格），平常與節慶選單共用同一組連結。儲存後，下次切換就會用新的連結；想馬上生效請按「立即套用今天的選單」。</p>
+        <div class="rmbtns">
+          <div class="rmpv" id="rmPv"></div>
+          <div>
+            <div id="rmBtnRows"></div>
+            <label class="f">選單列文字（聊天室下方那一條，最多 14 字）<input id="rmChatBar" maxlength="14"></label>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>平常選單</h2>
+        <p class="hint">不在任何節慶期間的日子顯示這一款。</p>
+        <div class="imgpick" id="rmDefault"></div>
+      </section>
+
+      <section>
+        <h2>節慶排程 <span class="total" id="rmSchTotal"></span></h2>
+        <p class="hint">開始日、結束日都包含在內。<b>農曆節日（春節、端午、七夕、中秋）每年國曆日期不同</b>，每年年底請補下一年；可以先按「複製到下一年」再改日期。選單列文字空白就用上面的設定。</p>
+        <div id="rmSch"></div>
+        <button type="button" class="add" id="rmAddSch">＋ 新增節慶</button>
+        <button type="button" class="add" id="rmCopyYear">複製最後一年到下一年</button>
+        <button type="button" class="add" id="rmDropPast" hidden>刪除已結束的排程</button>
+      </section>
+
+      <section>
+        <h2>圖片庫 <span class="total" id="rmLibTotal"></span></h2>
+        <p class="hint">建議 2500×1686、1 MB 以內的 PNG 或 JPEG，版面對齊上排 3 格、下排 3 格。所有帳號共用；正在使用的圖片不能刪除。</p>
+        <input type="file" id="rmFile" accept="image/png,image/jpeg" multiple hidden>
+        <button class="btn secondary" id="rmUpload" type="button">上傳圖片</button>
+        <p class="hint" id="rmUpMsg" style="margin:8px 0 0"></p>
+        <div class="rmlib" id="rmLib"></div>
+      </section>
+
+      <section>
+        <h2>切換紀錄</h2>
+        <ul class="rmlog" id="rmLog"></ul>
+        <div class="rmacts">
+          <button class="btn danger sm" id="rmCleanup" type="button">清理用不到的舊版選單</button>
+          <span class="hint" style="margin:0">改過按鈕或圖片後，舊版選單會留在 LINE 上（不影響顯示）；這裡可以一次刪掉。</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
   <div id="tab-settings" hidden>
   <section class="plans">
     <h2>活動方案</h2>
@@ -402,6 +544,11 @@
   <div class="status" id="status">載入中…</div>
   <button class="btn plain" id="previewBtn">預覽</button>
   <button class="btn primary" id="saveBtn">儲存（立即生效）</button>
+</div></div>
+
+<div class="bar" id="rmBar" hidden><div class="in">
+  <div class="status" id="rmState">載入中…</div>
+  <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
 <script>
@@ -1094,16 +1241,356 @@ async function removeMember(id, name){
 $("mAddBtn").addEventListener("click", addMember);
 $("mId").addEventListener("keydown", e => { if (e.key === "Enter") addMember(); });
 
+/* ---------- 圖文選單 ---------- */
+const RM_POS = ["左上","中上","右上","左下","中下","右下"];
+let rmLoaded = false, rmDirty = false, rmBusy = false;
+let rm = { accounts:[], images:[], account:null, defaults:null };   // 伺服器資料
+let rmForm = null;                                                   // 編輯中的設定
+const rmThumb = key => `${API}/richmenu/thumb/${key}`;
+const rmImg = key => rm.images.find(i => i.key === key);
+const rmToday = () => (rm.account && rm.account.today) || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const rmDays = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+
+function rmMsg(text, cls){ $("rmMsg").textContent = text || ""; $("rmMsg").className = "hint " + (cls || ""); }
+function rmState(text, cls = ""){ $("rmState").textContent = text; $("rmState").className = "status " + cls; }
+function rmErr(list){
+  const box = $("rmErrors");
+  box.classList.toggle("on", !!(list && list.length));
+  box.replaceChildren(...(list && list.length ? [el("b", { text:"沒有儲存，請修正：" }), el("ul", {}, ...list.map(t => el("li", { text:t })))] : []));
+  if (list && list.length) box.scrollIntoView({ behavior:"smooth", block:"center" });
+}
+function rmMark(){ rmDirty = true; rmState("有尚未儲存的修改", "dirty"); rmRenderTestSel(); }
+function rmSetBusy(b){ rmBusy = b; ["rmSave","rmApply","rmTest","rmUntest","rmCleanup","rmUpload","rmAcct","rmReload"].forEach(id => $(id).disabled = b); }
+
+async function rmLoad(acct){
+  rmErr(); rmMsg("");
+  $("rmStatus").replaceChildren(el("p", { class:"hint", text:"載入中…（會向 LINE 確認目前的選單）" }));
+  const q = acct ? "?account=" + encodeURIComponent(acct) + "&t=" + Date.now() : "?t=" + Date.now();
+  const r = await api("GET", "/richmenu" + q).catch(() => null);
+  if (!r || !r.ok){ $("rmStatus").replaceChildren(el("p", { class:"hint err", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  rm = r; rmLoaded = true;
+  $("rmAcct").replaceChildren(...rm.accounts.map(a => el("option", { value:a.key, text:`${a.name}（${a.basicId}）${a.hasToken ? "" : "　— 尚未設定 token"}` })));
+  $("rmAcct").value = rm.account.key;
+  rmFormFrom(rm.account.settings);
+  rmRenderAll();
+}
+async function rmRefreshStatus(){
+  const r = await api("GET", "/richmenu/" + rm.account.key + "?t=" + Date.now()).catch(() => null);
+  if (r && r.ok){ rm.account = r.account; rm.images = r.images; rmRenderStatus(); rmRenderLog(); }
+}
+function rmFormFrom(s){
+  const d = rm.defaults;
+  rmForm = s ? JSON.parse(JSON.stringify(s)) : { buttons: JSON.parse(JSON.stringify(d.buttons)), chatBarText: d.chatBarText, auto:false, default:{ imageKey:"" }, schedule:[] };
+  rmDirty = false;
+  rmState(s ? `上次儲存：${new Date(s.updatedAt).toLocaleString("zh-TW")}${s.updatedBy ? "（" + s.updatedBy + "）" : ""}` : "這個帳號還沒有儲存過設定");
+}
+function rmRenderAll(){
+  $("rmForm").hidden = false;
+  $("rmAuto").checked = !!rmForm.auto;
+  $("rmChatBar").value = rmForm.chatBarText || "";
+  const other = rm.accounts.find(a => a.key !== rm.account.key);
+  $("rmCopyBox").hidden = !!rm.account.settings || !other;
+  if (other) $("rmCopyFrom").textContent = `從「${other.name}」複製設定`;
+  rmRenderStatus(); rmRenderButtons(); rmRenderDefault(); rmRenderSchedule(); rmRenderLib(); rmRenderLog();
+}
+
+function rmRenderStatus(){
+  const a = rm.account, box = $("rmStatus"), kids = [];
+  $("rmActs").hidden = !(a.hasToken && a.bot && a.settings);
+  if (!a.hasToken){
+    const w = el("div", { class:"rmwarn" });
+    w.innerHTML = `這個帳號還沒有設定 channel access token，暫時不能切換選單（可以先編輯、儲存設定）。<br>
+      請在電腦的 <b>shake-worker</b> 資料夾執行 <code>npx wrangler secret put ${esc(a.tokenVar)}</code>，再貼上 token（LINE Developers → 該 channel → Messaging API → Channel access token）。`;
+    kids.push(w);
+  } else if (a.error){
+    kids.push(el("div", { class:"rmwarn", text:"無法連到這個官方帳號：" + a.error }));
+  } else if (a.bot){
+    const today = a.today, exp = a.expected;
+    const dl = el("dl");
+    const row = (k, v) => { dl.append(el("dt", { text:k })); const dd = el("dd"); typeof v === "string" ? dd.textContent = v : dd.append(v); dl.append(dd); };
+    row("今天", fmtDay(today) + (exp ? `　應該顯示「${exp}」` : ""));
+    if (a.settings){
+      const cur = a.current, ok = cur && cur.upToDate;
+      const v = el("span");
+      v.append(el("span", { class: ok ? "okc" : "badc", text: cur ? `「${cur.label}」` : "（沒有設定預設選單）" }));
+      if (ok) v.append(" ✓");
+      else if (cur && cur.label === exp) v.append(a.settings.auto ? "（舊版連結）→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "（舊版連結）→ 按「立即套用」更新");
+      else v.append(a.settings.auto ? "　→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "　→ 自動切換沒開，按「立即套用」才會更新");
+      row("所有好友目前看到", v);
+      if (a.mine) row("你自己", `正在測試「${a.mine.label}」（只有你看得到，看不到自動切換）`);
+      row("下一個節慶", a.next ? `${a.next.name}（${fmtDay(a.next.from)} 起）` : "（沒有）");
+      if (a.lastDay && rmDays(today, a.lastDay) < 45) row("提醒", `排程只排到 ${fmtDay(a.lastDay)}，記得補下一年的日期`);
+    } else row("所有好友目前看到", a.current ? `「${a.current.label}」` : "（沒有設定預設選單）");
+    const pic = a.bot.pictureUrl ? el("img", { class:"pic", src:a.bot.pictureUrl, alt:"" }) : el("span");
+    const head = el("div", {}, el("b", { text:a.bot.displayName }), " ", el("span", { class:"hint", text:a.bot.basicId }));
+    kids.push(el("div", { class:"rmstat" }, pic, el("div", {}, head, dl)));
+  }
+  box.replaceChildren(...kids);
+  $("rmUntest").hidden = !a.mine;
+  rmRenderTestSel();
+}
+function rmRenderTestSel(){
+  const s = rm.account && rm.account.settings;
+  const opts = s ? [el("option", { value:"default", text:"平常選單" }), ...s.schedule.map(e => el("option", { value:e.id, text:`${e.name}（${e.from.slice(5).replace("-","/")}～）` }))] : [];
+  const keep = $("rmTestSel").value;
+  $("rmTestSel").replaceChildren(...opts);
+  if (keep && [...$("rmTestSel").options].some(o => o.value === keep)) $("rmTestSel").value = keep;
+}
+
+function rmRenderButtons(){
+  $("rmBtnRows").replaceChildren(...rmForm.buttons.map((b, i) => {
+    const label = el("input", { maxlength:"20", placeholder:"按鈕名稱", "aria-label":RM_POS[i] + "名稱" }); label.value = b.label;
+    const uri = el("input", { maxlength:"1000", placeholder:"https://…", inputmode:"url", "aria-label":RM_POS[i] + "連結" }); uri.value = b.uri;
+    label.oninput = () => { b.label = label.value; rmRenderPreview(); rmMark(); };
+    uri.oninput = () => { b.uri = uri.value.trim(); rmMark(); };
+    const test = el("a", { class:"clear", target:"_blank", rel:"noopener", text:"開啟連結測試" });
+    test.onclick = e => { if (!/^https?:\/\//.test(b.uri)){ e.preventDefault(); alert("連結要是 https:// 開頭"); } else test.href = b.uri; };
+    return el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:RM_POS[i] }), label, el("div", {}, uri, test));
+  }));
+  rmRenderPreview();
+}
+function rmRenderPreview(){
+  const k = rmForm.default.imageKey;
+  const ov = el("div", { class:"ov" }, ...rmForm.buttons.map(b => el("span", { text:b.label })));
+  $("rmPv").replaceChildren(...(k ? [el("img", { src:rmThumb(k), alt:"平常選單預覽" })] : []), ov);
+}
+
+function rmImgSelect(value, onChange){
+  const sel = el("select", { "aria-label":"選擇圖片" });
+  sel.append(el("option", { value:"", text:"— 選擇圖片 —" }), ...rm.images.map(i => el("option", { value:i.key, text:i.name })));
+  sel.value = value || "";
+  const img = el("img", { alt:"" });
+  const sync = () => { if (sel.value) img.src = rmThumb(sel.value); else img.removeAttribute("src"); };
+  sel.onchange = () => { sync(); onChange(sel.value); };
+  sync();
+  return [sel, img];
+}
+function rmRenderDefault(){
+  $("rmDefault").replaceChildren(...rmImgSelect(rmForm.default.imageKey, v => { rmForm.default.imageKey = v; rmRenderPreview(); rmMark(); }));
+}
+
+function rmRenderSchedule(){
+  const today = rmToday();
+  const rows = [...rmForm.schedule].sort((a, b) => (a.from || "9").localeCompare(b.from || "9"));
+  const head = el("div", { class:"rmrow head" }, ...["名稱","開始日","結束日","圖片","選單列文字（選填）",""].map(t => el("span", { text:t })));
+  const out = rows.map(e => {
+    const past = e.to && e.to < today, now = e.from && e.to && e.from <= today && today <= e.to;
+    const name = el("input", { maxlength:"20", placeholder:"例：聖誕節" }); name.value = e.name || "";
+    const from = el("input", { type:"date" }); from.value = e.from || "";
+    const to = el("input", { type:"date" }); to.value = e.to || "";
+    const bar = el("input", { maxlength:"14", placeholder:rmForm.chatBarText || "同上方設定" }); bar.value = e.chatBarText || "";
+    const tag = el("span", { class:"tag", text: now ? "● 今天顯示這一款" : past ? "已結束" : e.from ? `${rmDays(today, e.from)} 天後開始` : "" });
+    name.oninput = () => { e.name = name.value; rmMark(); };
+    bar.oninput = () => { e.chatBarText = bar.value; rmMark(); };
+    from.onchange = () => { e.from = from.value; if (e.from && (!e.to || e.to < e.from)) e.to = e.from; rmMark(); rmRenderSchedule(); };
+    to.onchange = () => { e.to = to.value; rmMark(); rmRenderSchedule(); };
+    const del = el("button", { class:"rowdel", type:"button", text:"刪除" });
+    del.onclick = () => { rmForm.schedule = rmForm.schedule.filter(x => x !== e); rmMark(); rmRenderSchedule(); };
+    const pick = el("div", { class:"imgpick full", "data-label":"圖片" }, ...rmImgSelect(e.imageKey, v => { e.imageKey = v; rmMark(); }));
+    return el("div", { class:"rmrow" + (past ? " past" : "") + (now ? " now" : "") },
+      el("div", { class:"full", "data-label":"名稱" }, name, tag),
+      el("div", { "data-label":"開始日" }, from), el("div", { "data-label":"結束日" }, to),
+      pick, el("div", { class:"full", "data-label":"選單列文字（選填）" }, bar), el("div", { class:"rmrowact" }, del));
+  });
+  $("rmSch").replaceChildren(...(rows.length ? [head, ...out] : [el("p", { class:"empty", text:"還沒有排程，全年都會顯示平常選單。" })]));
+  const pastN = rows.filter(e => e.to && e.to < today).length;
+  $("rmDropPast").hidden = !pastN; $("rmDropPast").textContent = `刪除已結束的排程（${pastN} 筆）`;
+  $("rmSchTotal").textContent = rows.length ? `共 ${rows.length} 筆` : "";
+}
+function rmAddYear(ymd){
+  const [y, m, d] = ymd.split("-").map(Number);
+  return `${y + 1}-${String(m).padStart(2,"0")}-${String(m === 2 && d === 29 ? 28 : d).padStart(2,"0")}`;
+}
+function rmCopyYear(){
+  const ys = rmForm.schedule.filter(e => e.from).map(e => +e.from.slice(0, 4));
+  if (!ys.length){ alert("還沒有排程可以複製"); return; }
+  const y = Math.max(...ys);
+  const src = rmForm.schedule.filter(e => e.from && +e.from.slice(0, 4) === y);
+  const add = src.map(e => ({ name:e.name, from:rmAddYear(e.from), to:rmAddYear(e.to), imageKey:e.imageKey, chatBarText:e.chatBarText || "" }))
+    .filter(n => !rmForm.schedule.some(e => e.name === n.name && e.from === n.from));
+  if (!add.length){ alert(`${y + 1} 年的排程已經存在`); return; }
+  if (!confirm(`把 ${y} 年開始的 ${src.length} 筆排程複製到 ${y + 1} 年（日期 +1 年）？\n\n注意：農曆節日（春節、端午、七夕、中秋）每年日期不同，複製後請記得改成 ${y + 1} 年的正確日期。`)) return;
+  rmForm.schedule.push(...add);
+  rmMark(); rmRenderSchedule();
+}
+
+function rmRenderLib(){
+  const used = new Set([rmForm.default.imageKey, ...rmForm.schedule.map(e => e.imageKey)]);
+  $("rmLibTotal").textContent = rm.images.length ? `共 ${rm.images.length} 張` : "";
+  $("rmLib").replaceChildren(...rm.images.map(i => {
+    const ren = el("button", { class:"rowdel", type:"button", text:"改名" });
+    ren.onclick = async () => {
+      const n = prompt("圖片名稱", i.name); if (!n || n.trim() === i.name) return;
+      const r = await api("PUT", "/richmenu/images/" + i.key, { name:n.trim() }).catch(() => null);
+      if (!r || !r.ok){ alert("改名失敗：" + ((r && r.errors) || ["連線失敗"]).join("、")); return; }
+      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+    };
+    const del = el("button", { class:"rowdel", type:"button", text:"刪除" });
+    del.disabled = used.has(i.key);
+    if (del.disabled) del.title = "正在使用中";
+    del.onclick = async () => {
+      if (!confirm(`刪除圖片「${i.name}」？`)) return;
+      const r = await api("DELETE", "/richmenu/images/" + i.key).catch(() => null);
+      if (!r || !r.ok){ alert("刪除失敗：" + ((r && r.errors) || ["連線失敗"]).join("、")); return; }
+      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+    };
+    const off = i.w !== 2500 || i.h !== 1686;
+    return el("div", { class:"rmimg" },
+      el("img", { src:rmThumb(i.key), alt:i.name, loading:"lazy" }),
+      el("div", { class:"meta" }, el("b", { text:i.name }), el("span", { text:`${i.w}×${i.h}・${Math.round(i.bytes / 1024)} KB${off ? "（非標準尺寸）" : ""}${used.has(i.key) ? "・使用中" : ""}` })),
+      el("div", { class:"acts" }, ren, del));
+  }));
+}
+function rmRenderLog(){
+  const log = (rm.account && rm.account.log) || [];
+  $("rmLog").replaceChildren(...(log.length ? log.map(x => el("li", { class: x.ok === false ? "bad" : "" },
+    el("time", { text:new Date(x.at).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) }), el("span", { text:x.msg })))
+    : [el("li", { class:"hint", text:"還沒有紀錄" })]));
+}
+
+/* 上傳：瀏覽器先檢查尺寸、做縮圖，再送到伺服器 */
+function rmReadImage(file){
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => ok({ img, url }); img.onerror = () => { URL.revokeObjectURL(url); bad(new Error("讀不到圖片")); };
+    img.src = url;
+  });
+}
+async function rmUploadOne(file){
+  if (!/^image\/(png|jpeg)$/.test(file.type)) throw new Error("只接受 PNG 或 JPEG");
+  if (file.size > 1024 * 1024) throw new Error(`檔案 ${Math.round(file.size / 1024)} KB，超過 LINE 規定的 1 MB`);
+  const { img, url } = await rmReadImage(file);
+  const w = img.naturalWidth, h = img.naturalHeight;
+  try{
+    if (w < 800 || w > 2500 || h < 250 || w / h < 1.45) throw new Error(`尺寸 ${w}×${h} 不符合 LINE 規定（寬 800～2500、寬÷高 1.45 以上，建議 2500×1686）`);
+    const c = document.createElement("canvas"); c.width = 800; c.height = Math.round(800 * h / w);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const thumb = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+    const f = new FormData();
+    f.append("image", file, file.name); f.append("thumb", thumb, "thumb.jpg"); f.append("name", file.name);
+    const res = await fetch(API + "/richmenu/images", { method:"POST", headers:{ Authorization:"Bearer " + getToken() }, body:f });
+    const r = await res.json().catch(() => ({ ok:false, errors:["伺服器沒有回應"] }));
+    if (!r.ok) throw new Error((r.errors || ["上傳失敗"]).join("、"));
+    rm.images = r.images;
+    return { name: r.image.name, dup: r.duplicate, off: w !== 2500 || h !== 1686 };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function rmUpload(files){
+  if (!files.length) return;
+  rmSetBusy(true);
+  const lines = [];
+  for (const f of files){
+    $("rmUpMsg").textContent = `上傳中：${f.name}…`; $("rmUpMsg").className = "hint";
+    try{ const r = await rmUploadOne(f); lines.push(`✓ ${r.name}${r.dup ? "（已經有一樣的圖，沒有重複存）" : ""}${r.off ? "（不是 2500×1686，按鈕位置請自行確認）" : ""}`); }
+    catch(e){ lines.push(`✗ ${f.name}：${e.message}`); }
+  }
+  $("rmUpMsg").textContent = lines.join("　"); $("rmUpMsg").className = "hint " + (lines.some(l => l.startsWith("✗")) ? "err" : "ok");
+  $("rmFile").value = "";
+  rmSetBusy(false);
+  rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+}
+
+async function rmSave(){
+  rmErr();
+  rmForm.chatBarText = $("rmChatBar").value.trim();
+  rmForm.auto = $("rmAuto").checked;
+  rmSetBusy(true); rmState("儲存中…");
+  try{
+    const r = await api("PUT", "/richmenu/" + rm.account.key, rmForm);
+    if (r.httpStatus === 401){ rmState("登入已過期", "err"); if (confirm("LINE 登入已過期，要重新登入嗎？（尚未儲存的修改會遺失）")) relogin(); return false; }
+    if (!r.ok){ rmErr(r.errors); rmState("儲存失敗", "err"); return false; }
+    rm.account.settings = r.settings;
+    rmFormFrom(r.settings);
+    rmRenderAll();
+    rmState(`已儲存 ✓ ${new Date().toLocaleTimeString("zh-TW")}` + (r.settings.auto ? "，自動切換會照新的設定進行" : ""), "ok");
+    rmRefreshStatus();
+    return true;
+  }catch{ rmState("儲存失敗（連線問題）", "err"); return false; }
+  finally{ rmSetBusy(false); }
+}
+async function rmAction(path, body, busyText){
+  if (rmDirty){
+    if (!confirm("有尚未儲存的修改，要先儲存嗎？")) return null;
+    if (!(await rmSave())) return null;
+  }
+  rmSetBusy(true); rmMsg(busyText);
+  try{
+    const r = await api("POST", "/richmenu/" + rm.account.key + path, body);
+    if (!r.ok){ rmMsg((r.errors || ["失敗"]).join("、"), "err"); return null; }
+    return r;
+  }catch{ rmMsg("連線失敗，請稍後再試", "err"); return null; }
+  finally{ rmSetBusy(false); }
+}
+
+$("rmAcct").onchange = () => {
+  if (rmDirty && !confirm("目前的修改還沒儲存，確定要切換帳號嗎？")){ $("rmAcct").value = rm.account.key; return; }
+  rmLoad($("rmAcct").value);
+};
+$("rmReload").onclick = () => { if (!rmDirty || confirm("目前的修改還沒儲存，確定要重新整理嗎？")) rmLoad(rm.account && rm.account.key); };
+$("rmAuto").onchange = rmMark;
+$("rmChatBar").oninput = () => { rmForm.chatBarText = $("rmChatBar").value; rmMark(); };
+$("rmAddSch").onclick = () => { rmForm.schedule.push({ name:"", from:"", to:"", imageKey:"", chatBarText:"" }); rmMark(); rmRenderSchedule(); };
+$("rmCopyYear").onclick = rmCopyYear;
+$("rmDropPast").onclick = () => {
+  const t = rmToday(), n = rmForm.schedule.filter(e => e.to && e.to < t).length;
+  if (!confirm(`刪除 ${n} 筆已結束的排程？（按「儲存」後才會生效）`)) return;
+  rmForm.schedule = rmForm.schedule.filter(e => !(e.to && e.to < t)); rmMark(); rmRenderSchedule();
+};
+$("rmUpload").onclick = () => $("rmFile").click();
+$("rmFile").onchange = () => rmUpload([...$("rmFile").files]);
+$("rmSave").onclick = rmSave;
+$("rmCopyFrom").onclick = async () => {
+  const other = rm.accounts.find(a => a.key !== rm.account.key);
+  const r = await api("GET", "/richmenu/" + other.key + "?t=" + Date.now()).catch(() => null);
+  if (!r || !r.ok || !r.account.settings){ alert(`「${other.name}」還沒有設定可以複製`); return; }
+  const s = JSON.parse(JSON.stringify(r.account.settings));
+  rmForm = { buttons:s.buttons, chatBarText:s.chatBarText, auto:false, default:s.default, schedule:s.schedule.map(e => ({ ...e, id:undefined })) };
+  rmRenderAll(); rmMark();
+  rmMsg(`已複製「${other.name}」的設定（自動切換先保持關閉），確認後按「儲存」。`, "ok");
+};
+$("rmApply").onclick = async () => {
+  const a = rm.account;
+  if (!confirm(`把「${a.bot ? a.bot.displayName : a.name}」所有好友的預設選單換成今天該顯示的「${a.expected}」？`)) return;
+  const r = await rmAction("/apply", undefined, "套用中…（第一次使用某款圖會先上傳到 LINE，約需幾秒）");
+  if (!r) return;
+  rmMsg(r.changed ? `✓ 已換成「${r.entry}」，好友重新打開聊天室就會看到` : `目前已經是「${r.entry}」，不用切換`, "ok");
+  rmRefreshStatus();
+};
+$("rmTest").onclick = async () => {
+  const sel = $("rmTestSel"), label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
+  const r = await rmAction("/test", { entryId: sel.value }, "套用到你的 LINE 中…");
+  if (!r) return;
+  rmMsg(`✓ 已把「${r.entry}」套用到你自己的 LINE（其他好友不受影響）。打開這個官方帳號的聊天室查看；測完記得按「取消我的測試選單」。`, "ok");
+  void label;
+  rmRefreshStatus();
+};
+$("rmUntest").onclick = async () => {
+  const r = await rmAction("/untest", undefined, "取消中…");
+  if (!r) return;
+  rmMsg("✓ 已取消，你會跟其他好友看到一樣的選單", "ok");
+  rmRefreshStatus();
+};
+$("rmCleanup").onclick = async () => {
+  if (!confirm("刪除這個網頁建立、但目前設定已經用不到的舊版選單？\n正在顯示的選單、排程會用到的選單都不會刪。")) return;
+  const r = await rmAction("/cleanup", undefined, "清理中…");
+  if (!r) return;
+  rmMsg(r.removed.length ? `✓ 已刪除 ${r.removed.length} 個舊版選單` : "沒有需要清理的舊版選單", "ok");
+  rmRefreshStatus();
+};
+window.addEventListener("beforeunload", e => { if (rmDirty){ e.preventDefault(); e.returnValue = ""; } });
+
 /* ---------- 分頁 ---------- */
-const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。" };
+const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"LINE 官方帳號的圖文選單：按鈕連結、平常選單、節慶排程與自動切換。" };
 function showTab(name){
   if (!HINTS[name]) name = "redeem";
   if (name !== "redeem" && !(me && me.isAdmin)) name = "redeem";
   for (const t of Object.keys(HINTS)) $("tab-" + t).hidden = name !== t;
   $("bar").hidden = name !== "settings";
+  $("rmBar").hidden = name !== "richmenu";
   $("headHint").textContent = HINTS[name];
   if (name === "records" && !recordsLoaded) loadRecords();
   if (name === "members" && !membersLoaded) loadMembers();
+  if (name === "richmenu" && !rmLoaded) rmLoad();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1112,7 +1599,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click
 
 /* ---------- 載入 ---------- */
 function gate(title, text, { code, btn, onClick } = {}){
-  $("gate").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("tabs").hidden = true;
+  $("gate").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("rmBar").hidden = true; $("tabs").hidden = true;
   $("gateTitle").textContent = title; $("gateText").textContent = text;
   $("gateCode").hidden = !code; $("gateCode").textContent = code || "";
   $("gateBtn").hidden = !btn; $("gateBtn").textContent = btn || "";

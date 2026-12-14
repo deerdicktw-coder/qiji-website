@@ -144,7 +144,7 @@
   <p class="sub" id="sub">活動期間每人一次機會，搖動手機抽專屬優惠</p>
 
   <div class="paused-view" id="pausedView">
-    <img src="paused.webp" width="900" height="1000" alt="目前沒有活動喔，下一波好禮準備中，敬請期待" loading="lazy">
+    <img id="pausedImg" width="900" height="1000" alt="目前沒有活動喔，下一波好禮準備中，敬請期待">
     <p>加入官方帳號好友，下一波活動開始時不會錯過 💕</p>
   </div>
   <div class="stage">
@@ -1118,7 +1118,9 @@ function buildWheel(g){
 }
 
 /* ---------- 畫面狀態 ---------- */
+function loadPausedImg(){ const i = $("pausedImg"); if (!i.getAttribute("src")) i.src = "paused.webp"; }
 function showPaused(){
+  loadPausedImg();
   closed("目前沒有活動喔，下一波好禮準備中，敬請期待 💕");
   document.body.classList.add("paused");
 }
@@ -1160,9 +1162,11 @@ async function boot(){
   setupFriendLinks();
   pickGame();
   setupGameShell();
-  document.body.classList.remove("booting");
+  if (SETTINGS.paused) loadPausedImg();   // 暫停中：插圖先開始下載，畫面出現時就已經好了
+  // 載入圈圈要等「問過伺服器活動狀態」才拿掉，不然暫停／結束時會先閃一下禮物畫面
+  const unboot = () => document.body.classList.remove("booting");
 
-  if (!isLoggedIn()){ closed("請先用 LINE 登入，才能參加抽獎", "用 LINE 登入", login); return; }
+  if (!isLoggedIn()){ unboot(); closed("請先用 LINE 登入，才能參加抽獎", "用 LINE 登入", login); return; }
 
   // 管理員測試：?reset=1 會清掉自己這一期的紀錄
   if (params.has("reset")){
@@ -1172,8 +1176,10 @@ async function boot(){
 
   let status;
   try{ status = await api("GET", "/draw"); }
-  catch(e){ closed(e.message, "重新整理", () => location.reload()); return; }
+  catch(e){ unboot(); closed(e.message, "重新整理", () => location.reload()); return; }
 
+  if (status.state === "paused" && !status.record){ loadPausedImg(); document.body.classList.add("paused"); }   // 先換好畫面再拿掉載入圈圈
+  unboot();
   if (status.record){ showResult(status.record, false); return; }
   if (status.state === "notStarted"){ closed(SETTINGS.start ? `活動將於 ${fmtDate(parseDate(SETTINGS.start))} 開始，敬請期待！` : "活動尚未開始，敬請期待！"); return; }
   if (status.state === "ended"){ closed("活動已結束，感謝您的參與 💕"); return; }

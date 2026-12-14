@@ -42,6 +42,8 @@ import urllib.request
 # 寫死店名會在下次改名時再壞一次，所以用地址當主要識別。
 DEFAULT_QUERY = "台中市北屯區瀋陽路三段351-1號 淇肌淨膚"
 INDEX_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
+# 課程改名對照（評論原文出現舊名稱時替換）
+RENAMES = [("冰肌 ❄️ 除毛", "溫和除毛"), ("冰肌除毛", "溫和除毛"), ("冰肌", "溫和除毛")]
 GRID_START_MARK = "<!-- AUTO_REVIEW_GRID_START -->"
 GRID_END_MARK = "<!-- AUTO_REVIEW_GRID_END -->"
 
@@ -137,6 +139,9 @@ def filter_five_star(reviews: list) -> list:
 def truncate(text: str, n: int = MAX_TEXT_LEN) -> str:
     """超過長度截掉並加 …"""
     text = (text or "").strip().replace("\n", " ").replace("\r", "")
+    # 課程已改名：評論裡的舊名稱一律換成現在的名字
+    for old_name, new_name in RENAMES:
+        text = text.replace(old_name, new_name)
     if len(text) <= n:
         return text
     return text[:n].rstrip() + "…"

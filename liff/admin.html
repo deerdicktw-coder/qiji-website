@@ -203,6 +203,16 @@
     .mrow .role{grid-column:1/-1; justify-self:start}
   }
 
+  /* ---------- LINE 數據 ---------- */
+  .tile .v small{font-size:15px; color:var(--muted); font-weight:400}
+  .tile .s.up{color:var(--ok)} .tile .s.down{color:var(--danger)}
+  .dgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px 28px}
+  .dgrid h3{font-size:14px; margin:0 0 8px; color:var(--muted); font-weight:500}
+  .hbar{display:grid; grid-template-columns:84px 1fr 48px; gap:8px; align-items:center; font-size:13px; margin:5px 0}
+  .hbar .track{height:10px; background:var(--rose-soft); border-radius:99px; overflow:hidden}
+  .hbar .fill{height:100%; background:var(--rose-deep); border-radius:99px}
+  .hbar .n{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
+  .chart.alt .cbar{background:#8f7a80}
   /* ---------- 圖文選單 ---------- */
   .rmstat{display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; margin:12px 0 4px}
   .rmstat img.pic{width:52px; height:52px; border-radius:50%; object-fit:cover; background:var(--rose-soft)}
@@ -277,6 +287,7 @@
     <button type="button" data-tab="settings">活動設定</button>
     <button type="button" data-tab="members">人員名單</button>
     <button type="button" data-tab="richmenu">圖文選單</button>
+    <button type="button" data-tab="oastats">LINE 數據</button>
   </nav>
 </header>
 
@@ -375,6 +386,44 @@
       <h2>目前名單</h2>
       <p class="hint" id="mHint"></p>
       <div id="mTable"></div>
+    </section>
+  </div>
+
+  <div id="tab-oastats" hidden>
+    <section class="plans">
+      <h2>LINE 數據</h2>
+      <div class="rtools">
+        <select id="osAcct" aria-label="選擇官方帳號"></select>
+        <select id="osDays" aria-label="期間">
+          <option value="30">最近 30 天</option>
+          <option value="7">最近 7 天</option>
+          <option value="90">最近 90 天</option>
+        </select>
+        <span class="spacer"></span>
+        <button class="btn plain" id="osReload" type="button">重新整理</button>
+      </div>
+      <p class="hint" id="osHint" style="margin:8px 0 0">LINE 的統計每天結算一次，要到隔天才看得到，所以最新只到昨天。名稱和官方帳號後台的「分析」一樣。</p>
+    </section>
+    <div class="tiles" id="osTiles"></div>
+    <section>
+      <h2>每天新增好友</h2>
+      <p class="hint">以「好友人數」每天的增加量計算。滑鼠移到長條上可看當天數字。</p>
+      <div id="osDaily"></div>
+    </section>
+    <section>
+      <h2>每天新增封鎖</h2>
+      <p class="hint">封鎖人數每天的淨增加；有人解除封鎖時會抵銷，所以可能是 0。</p>
+      <div id="osBlocks"></div>
+    </section>
+    <section>
+      <h2>訊息發送量</h2>
+      <p class="hint">期間內實際送出的訊息則數。「群發」「分眾」「API 推播／群發」會計入每月則數；自動回應、加入好友歡迎訊息、一對一聊天、API 回覆不計入。</p>
+      <div id="osMsg"></div>
+    </section>
+    <section>
+      <h2>好友組成</h2>
+      <p class="hint">LINE 依好友資料推估的比例（不是精確人數），好友 20 人以上才會提供。</p>
+      <div id="osDemo"></div>
     </section>
   </div>
 
@@ -1241,6 +1290,102 @@ async function removeMember(id, name){
 $("mAddBtn").addEventListener("click", addMember);
 $("mId").addEventListener("keydown", e => { if (e.key === "Enter") addMember(); });
 
+/* ---------- LINE 數據 ---------- */
+let osLoaded = false, osAccounts = [], osRetry = 0;
+const OS_MSG = [
+  ["broadcast", "群發訊息", true], ["targeting", "分眾訊息", true],
+  ["apiBroadcast", "API 群發", true], ["apiPush", "API 推播", true], ["apiMulticast", "API 多人推播", true], ["apiNarrowcast", "API 分眾", true],
+  ["autoResponse", "自動回應", false], ["welcomeResponse", "加入好友歡迎訊息", false], ["chat", "一對一聊天", false], ["apiReply", "API 回覆", false],
+];
+const OS_LABEL = {
+  female:"女性", male:"男性", unknown:"不明", ios:"iPhone", android:"Android", others:"其他",
+  within7days:"7 天內", within30days:"8～30 天", within90days:"31～90 天", within180days:"91～180 天", within365days:"181～365 天", over365days:"超過 1 年",
+};
+const osAge = a => { const m = a.match(/^from(\d+)(?:to(\d+))?$/); return m ? (m[2] ? `${m[1]}～${m[2]} 歲` : `${m[1]} 歲以上`) : (OS_LABEL[a] || a); };
+
+async function osInit(){
+  const r = await api("GET", "/oa?t=" + Date.now()).catch(() => null);
+  if (!r || !r.ok){ $("osTiles").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  osAccounts = r.accounts;
+  $("osAcct").replaceChildren(...osAccounts.map(a => el("option", { value:a.key, text:`${a.name}（${a.basicId}）${a.hasToken ? "" : "　— 尚未設定 token"}`, ...(a.hasToken ? {} : { disabled:"" }) })));
+  const first = osAccounts.find(a => a.hasToken);
+  if (!first){ $("osTiles").replaceChildren(el("div", { class:"empty", text:"還沒有任何帳號設定 token" })); return; }
+  $("osAcct").value = first.key;
+  osLoaded = true;
+  osLoad();
+}
+async function osLoad(){
+  const acct = $("osAcct").value, days = $("osDays").value;
+  ["osDaily","osBlocks","osMsg","osDemo"].forEach(id => $(id).replaceChildren(el("p", { class:"hint", text:"載入中…" })));
+  const r = await api("GET", `/oa/${acct}/stats?days=${days}&t=${Date.now()}`).catch(() => null);
+  if (!r || !r.ok){ $("osTiles").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  osRender(r);
+  // 第一次打開時，舊的日子 LINE 要分幾次補抓
+  if (r.pending > 1 && osRetry < 6){ osRetry++; $("osHint").textContent = `正在向 LINE 補抓較早的資料（還差 ${r.pending} 天）…`; setTimeout(osLoad, 400); }
+  else { osRetry = 0; $("osHint").textContent = "LINE 的統計每天結算一次，要到隔天才看得到，所以最新只到昨天。名稱和官方帳號後台的「分析」一樣。" + (r.fillError ? `（部分日期讀取失敗：${r.fillError}）` : ""); }
+}
+function osRender(r){
+  const rows = r.days.filter(d => d.followers != null);
+  const last = rows[rows.length - 1], first = rows[0];
+  const tile = (k, v, sub, cls) => el("div", { class:"tile" }, el("div", { class:"k", text:k }), el("div", { class:"v", text:v }), sub ? el("div", { class:"s " + (cls || ""), text:sub }) : null);
+  const delta = (a, b) => (b - a >= 0 ? "+" : "") + num(b - a);
+  const span = rows.length > 1 ? `${rows.length - 1} 天內` : "";
+  const tiles = [];
+  if (last){
+    tiles.push(tile("好友人數", num(last.followers), span ? `${span} ${delta(first.followers, last.followers)}` : "", last.followers >= first.followers ? "up" : "down"));
+    tiles.push(tile("目標好友人數", last.targetedReaches == null ? "—" : num(last.targetedReaches), "收得到分眾訊息的好友（LINE 估算）"));
+    tiles.push(tile("封鎖人數", num(last.blocks), `封鎖率 ${pct(last.blocks, last.followers)}${span ? `・${span} ${delta(first.blocks, last.blocks)}` : ""}`, last.blocks > first.blocks ? "down" : ""));
+  } else tiles.push(tile("好友人數", "—", "LINE 還沒有提供這段期間的資料"));
+  const q = r.quota;
+  if (q) tiles.push(q.type === "limited"
+    ? tile("本月訊息則數", `${num(q.used ?? 0)} / ${num(q.limit)}`, `還剩 ${num(Math.max(0, q.limit - (q.used ?? 0)))} 則（每月 1 日重算）`, q.used >= q.limit * .8 ? "down" : "")
+    : tile("本月訊息則數", num(q.used ?? 0), "這個方案沒有則數上限"));
+  $("osTiles").replaceChildren(...tiles);
+
+  const diffs = key => rows.slice(1).map((d, i) => ({ date:d.date, count:Math.max(0, d[key] - rows[i][key]) }));
+  osBar($("osDaily"), diffs("followers"), "人加入", "");
+  osBar($("osBlocks"), diffs("blocks"), "人封鎖", "alt");
+
+  // 訊息量（期間內加總，不含多抓的第一天）
+  const sum = {};
+  for (const d of r.days.slice(1)) for (const [k, v] of Object.entries(d.msg || {})) sum[k] = (sum[k] || 0) + v;
+  const mrows = OS_MSG.filter(([k]) => sum[k]);
+  $("osMsg").replaceChildren(mrows.length
+    ? el("table", { class:"data" },
+        el("thead", {}, el("tr", {}, el("th", { text:"種類" }), el("th", { class:"num", text:"送出則數" }), el("th", { text:"計入每月則數" }))),
+        el("tbody", {}, ...mrows.map(([k, name, paid]) => el("tr", {}, el("td", { text:name }), el("td", { class:"num", text:num(sum[k]) }), el("td", { text: paid ? "是" : "否" })))))
+    : el("div", { class:"empty", text:"這段期間沒有送出訊息" }));
+
+  const dm = r.demographic;
+  if (!dm || !dm.available){ $("osDemo").replaceChildren(el("div", { class:"empty", text: dm ? "好友還不到 20 人，LINE 不提供組成資料" : "讀不到好友組成資料" })); return; }
+  const group = (title, list, key, label, top) => {
+    const items = [...(list || [])].sort((a, b) => (a[key] === "unknown") - (b[key] === "unknown") || b.percentage - a.percentage).slice(0, top || 99);
+    return el("div", {}, el("h3", { text:title }), ...items.map(x => el("div", { class:"hbar" },
+      el("span", { text:label(x[key]) }), el("div", { class:"track" }, el("div", { class:"fill", style:`width:${Math.min(100, x.percentage)}%` })), el("span", { class:"n", text:x.percentage.toFixed(1) + "%" }))));
+  };
+  const lab = v => OS_LABEL[v] || v;
+  $("osDemo").replaceChildren(el("div", { class:"dgrid" },
+    group("性別", dm.genders, "gender", lab), group("年齡", dm.ages, "age", osAge),
+    group("地區（前 6 名）", dm.areas, "area", lab, 6), group("加入多久", dm.subscriptionPeriods, "subscriptionPeriod", lab), group("手機系統", dm.appTypes, "appType", lab)));
+}
+function osBar(box, days, unit, cls){
+  if (!days.length){ box.replaceChildren(el("div", { class:"empty", text:"沒有資料" })); return; }
+  const max = Math.max(...days.map(d => d.count)), peakIdx = days.findIndex(d => d.count === max);
+  const chart = el("div", { class:"chart " + cls, role:"img", "aria-label":`最高 ${max}${unit}（${days[peakIdx].date}）` });
+  days.forEach(d => {
+    const col = el("div", { class:"col" }, el("div", { class:"cbar", style:`height:${max ? d.count / max * 100 : 0}%` }));
+    col.addEventListener("mousemove", e => showTip(e, `${d.date.replace(/-/g, "/")}　${num(d.count)} ${unit}`));
+    col.addEventListener("mouseleave", hideTip);
+    chart.append(col);
+  });
+  if (max > 0) chart.append(el("div", { class:"peak", text:`最高 ${num(max)}`, style:`left:${(peakIdx + .5) / days.length * 100}%; top:4px` }));
+  const fmt = d => d.slice(5).replace("-", "/");
+  box.replaceChildren(chart, el("div", { class:"xaxis" }, el("span", { text:fmt(days[0].date) }), el("span", { text:`合計 ${num(days.reduce((t, d) => t + d.count, 0))} ${unit}` }), el("span", { text:fmt(days[days.length - 1].date) })));
+}
+$("osAcct").onchange = () => { osRetry = 0; osLoad(); };
+$("osDays").onchange = () => { osRetry = 0; osLoad(); };
+$("osReload").onclick = () => { osRetry = 0; osLoad(); };
+
 /* ---------- 圖文選單 ---------- */
 const RM_POS = ["左上","中上","右上","左下","中下","右下"];
 let rmLoaded = false, rmDirty = false, rmBusy = false;
@@ -1580,7 +1725,7 @@ $("rmCleanup").onclick = async () => {
 window.addEventListener("beforeunload", e => { if (rmDirty){ e.preventDefault(); e.returnValue = ""; } });
 
 /* ---------- 分頁 ---------- */
-const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"LINE 官方帳號的圖文選單：按鈕連結、平常選單、節慶排程與自動切換。" };
+const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"LINE 官方帳號的圖文選單：按鈕連結、平常選單、節慶排程與自動切換。", oastats:"LINE 官方帳號的好友數、封鎖、訊息發送量與好友組成。" };
 function showTab(name){
   if (!HINTS[name]) name = "redeem";
   if (name !== "redeem" && !(me && me.isAdmin)) name = "redeem";
@@ -1591,6 +1736,7 @@ function showTab(name){
   if (name === "records" && !recordsLoaded) loadRecords();
   if (name === "members" && !membersLoaded) loadMembers();
   if (name === "richmenu" && !rmLoaded) rmLoad();
+  if (name === "oastats" && !osLoaded) osInit();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);

@@ -6053,6 +6053,9 @@ window.addEventListener('DOMContentLoaded', function() {
     var validPages = ['home','services','products','about','knowledge','faq','contact','promotions','tutorial','quiz','slots'];
     if (hash && validPages.indexOf(hash) !== -1 && typeof goTo === 'function') {
       setTimeout(function() { goTo(hash); }, 50);
+    } else if (/^svc-[a-z]+$/.test(hash) && document.getElementById(hash) && typeof goToServiceItem === 'function') {
+      /* 直接帶 #svc-xxx（例如 #svc-glow）進來：打開服務項目並捲到該療程 */
+      setTimeout(function() { goToServiceItem(hash); }, 50);
     } else if (typeof _updatePageMeta === 'function') {
       _updatePageMeta('home');
     }

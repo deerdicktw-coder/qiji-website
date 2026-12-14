@@ -1533,13 +1533,14 @@ function rmRenderTestSel(){
 }
 
 /** 一列按鈕（名稱＋連結）；switchNote 有值時連結欄停用（那格改成翻頁） */
-function rmBtnRow(pos, b, onLabel, switchNote){
+function rmBtnRow(pos, b, onLabel, switchNote, optional){
   const label = el("input", { maxlength:"20", placeholder:"按鈕名稱", "aria-label":pos + "名稱" }); label.value = b.label;
   const uri = el("input", { maxlength:"1000", placeholder:"https://…", inputmode:"url", "aria-label":pos + "連結" }); uri.value = b.uri;
   label.oninput = () => { b.label = label.value; onLabel(); rmMark(); };
   uri.oninput = () => { b.uri = uri.value.trim(); rmMark(); };
   const test = el("a", { class:"clear", target:"_blank", rel:"noopener", text:"開啟連結測試" });
   test.onclick = e => { if (!/^https?:\/\//.test(b.uri)){ e.preventDefault(); alert("連結要是 https:// 開頭"); } else test.href = b.uri; };
+  if (optional){ uri.placeholder = "https://…（留空＝這格不能點）"; test.onclick = e => { if (!b.uri){ e.preventDefault(); alert("這格沒有連結，客人點了不會開任何網頁"); } else if (!/^https?:\/\//.test(b.uri)){ e.preventDefault(); alert("連結要是 https:// 開頭"); } else test.href = b.uri; }; }
   if (switchNote){ uri.disabled = true; uri.value = ""; uri.placeholder = switchNote; uri.title = "原本的連結會保留，關掉第二頁就恢復"; test.hidden = true; }
   return el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:pos }), label, el("div", {}, uri, test));
 }
@@ -1569,13 +1570,13 @@ function rmRenderP2(){
   $("p2Rows").replaceChildren(
     el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:"上方左" }), el("span", { text:"回主選單" }), el("span", { class:"hint", style:"margin:0", text:"固定：翻回主選單" })),
     rmBtnRow("上方右", p.extra, rmRenderP2Preview),
-    ...p.buttons.map((b, i) => rmBtnRow(RM_POS[i], b, rmRenderP2Preview)));
+    ...p.buttons.map((b, i) => rmBtnRow(RM_POS[i], b, rmRenderP2Preview, "", true)));
   rmRenderP2Preview();
 }
 function rmRenderP2Preview(){
   const p = rmForm.page2, k = p.imageKey;
   const ov = el("div", { class:"ov" }, el("span", { class:"sw", text:"回主選單" }), el("span", { class:"none" }), el("span", { text:p.extra.label }),
-    ...p.buttons.map(b => el("span", { text:b.label })));
+    ...p.buttons.map(b => el("span", b.uri ? { text:b.label } : { class:"none", text:b.label + "（不能點）" })));
   $("p2Pv").replaceChildren(...(k ? [el("img", { src:rmThumb(k), alt:"第二頁預覽" })] : []), ov);
 }
 

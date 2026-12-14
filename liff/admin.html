@@ -232,6 +232,12 @@
   .rmpv img{width:100%; height:100%; display:block; object-fit:cover}
   .rmpv .ov{position:absolute; inset:0; display:grid; grid-template-columns:1fr 1fr 1fr; grid-template-rows:1fr 1fr}
   .rmpv .ov span{border:1px dashed rgba(255,255,255,.9); display:flex; align-items:flex-end; justify-content:center; padding:4px; font-size:11px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.7); text-align:center}
+  .rmpv.p2 .ov{grid-template-rows:15fr 42.5fr 42.5fr}
+  .rmpv .ov span.sw{background:rgba(46,125,79,.45); font-weight:600}
+  .rmpv .ov span.none{border-color:transparent}
+  .rmbtnrow input:disabled{background:#f4f1ef; color:var(--muted)}
+  .p2top{display:grid; grid-template-columns:minmax(180px,1fr) 1.4fr; gap:12px 18px; align-items:end; margin:12px 0 16px}
+  @media (max-width:820px){ .p2top{grid-template-columns:1fr} }
   .imgpick{display:flex; gap:8px; align-items:center; min-width:0}
   .imgpick select{flex:1; min-width:0}
   .imgpick img{width:74px; aspect-ratio:2500/1686; object-fit:cover; border-radius:6px; background:var(--rose-soft); flex:none}
@@ -474,6 +480,23 @@
         <h2>平常選單</h2>
         <p class="hint">不在任何節慶期間的日子顯示這一款。</p>
         <div class="imgpick" id="rmDefault"></div>
+      </section>
+
+      <section>
+        <h2>第二頁（療程介紹）</h2>
+        <p class="hint">開啟後，主選單上選定的那一格會變成「翻到第二頁」。第二頁上方左邊是「回主選單」、右邊是一個連結，下方 6 格；第二頁不跟著節慶換圖。圖要照第二頁版面做（上方一列占高度 15%）。</p>
+        <label class="check"><input type="checkbox" id="p2On"><span>開啟第二頁
+          <small>儲存後，下次切換（或按「立即套用」）才會生效。可以先用「只給我測試」試翻頁，其他好友不受影響。</small></span></label>
+        <div id="p2Body" hidden>
+          <div class="p2top">
+            <label class="f">主選單哪一格翻到第二頁<select id="p2Entry"></select></label>
+            <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)">第二頁的圖片<div class="imgpick" id="p2Img"></div></div>
+          </div>
+          <div class="rmbtns">
+            <div class="rmpv p2" id="p2Pv"></div>
+            <div id="p2Rows"></div>
+          </div>
+        </div>
       </section>
 
       <section>
@@ -1426,8 +1449,16 @@ async function rmRefreshStatus(){
 function rmFormFrom(s){
   const d = rm.defaults;
   rmForm = s ? JSON.parse(JSON.stringify(s)) : { buttons: JSON.parse(JSON.stringify(d.buttons)), chatBarText: d.chatBarText, auto:false, default:{ imageKey:"" }, schedule:[] };
+  rmForm.page2 = rmP2Init(rmForm.page2);
   rmDirty = false;
   rmState(s ? `上次儲存：${new Date(s.updatedAt).toLocaleString("zh-TW")}${s.updatedBy ? "（" + s.updatedBy + "）" : ""}` : "這個帳號還沒有儲存過設定");
+}
+/* 第二頁：沒存過（或還是空白草稿）就用預設的 6 個療程 */
+function rmP2Init(p){
+  const d = JSON.parse(JSON.stringify(rm.defaults.page2));
+  if (!p) return d;
+  const blank = !p.enabled && p.buttons.every(b => !b.label && !b.uri) && !p.extra.label && !p.extra.uri;
+  return blank ? { ...d, imageKey: p.imageKey || "", entry: p.entry } : p;
 }
 function rmRenderAll(){
   $("rmForm").hidden = false;
@@ -1436,7 +1467,7 @@ function rmRenderAll(){
   const other = rm.accounts.find(a => a.key !== rm.account.key);
   $("rmCopyBox").hidden = !!rm.account.settings || !other;
   if (other) $("rmCopyFrom").textContent = `從「${other.name}」複製設定`;
-  rmRenderStatus(); rmRenderButtons(); rmRenderDefault(); rmRenderSchedule(); rmRenderLib(); rmRenderLog();
+  rmRenderStatus(); rmRenderButtons(); rmRenderP2(); rmRenderDefault(); rmRenderSchedule(); rmRenderLib(); rmRenderLog();
 }
 
 function rmRenderStatus(){
@@ -1459,9 +1490,12 @@ function rmRenderStatus(){
       const v = el("span");
       v.append(el("span", { class: ok ? "okc" : "badc", text: cur ? `「${cur.label}」` : "（沒有設定預設選單）" }));
       if (ok) v.append(" ✓");
-      else if (cur && cur.label === exp) v.append(a.settings.auto ? "（舊版連結）→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "（舊版連結）→ 按「立即套用」更新");
+      else if (cur && cur.label === exp) v.append(a.settings.auto ? "（舊版設定）→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "（舊版設定）→ 按「立即套用」更新");
       else v.append(a.settings.auto ? "　→ 下次自動檢查（每小時）就會更新，或按「立即套用」" : "　→ 自動切換沒開，按「立即套用」才會更新");
       row("所有好友目前看到", v);
+      const p2 = a.settings.page2;
+      if (p2 && p2.enabled) row("第二頁", `開啟：主選單${RM_POS[p2.entry]}「${a.settings.buttons[p2.entry].label}」翻到第二頁`);
+      if (a.pendingBatch) row("排隊中", `有 ${a.pendingBatch} 筆「把翻過頁的好友換到新選單」在等 LINE 處理（LINE 每小時最多 3 次，每小時會自動再送）`);
       if (a.mine) row("你自己", `正在測試「${a.mine.label}」（只有你看得到，看不到自動切換）`);
       row("下一個節慶", a.next ? `${a.next.name}（${fmtDay(a.next.from)} 起）` : "（沒有）");
       if (a.lastDay && rmDays(today, a.lastDay) < 45) row("提醒", `排程只排到 ${fmtDay(a.lastDay)}，記得補下一年的日期`);
@@ -1482,22 +1516,51 @@ function rmRenderTestSel(){
   if (keep && [...$("rmTestSel").options].some(o => o.value === keep)) $("rmTestSel").value = keep;
 }
 
+/** 一列按鈕（名稱＋連結）；switchNote 有值時連結欄停用（那格改成翻頁） */
+function rmBtnRow(pos, b, onLabel, switchNote){
+  const label = el("input", { maxlength:"20", placeholder:"按鈕名稱", "aria-label":pos + "名稱" }); label.value = b.label;
+  const uri = el("input", { maxlength:"1000", placeholder:"https://…", inputmode:"url", "aria-label":pos + "連結" }); uri.value = b.uri;
+  label.oninput = () => { b.label = label.value; onLabel(); rmMark(); };
+  uri.oninput = () => { b.uri = uri.value.trim(); rmMark(); };
+  const test = el("a", { class:"clear", target:"_blank", rel:"noopener", text:"開啟連結測試" });
+  test.onclick = e => { if (!/^https?:\/\//.test(b.uri)){ e.preventDefault(); alert("連結要是 https:// 開頭"); } else test.href = b.uri; };
+  if (switchNote){ uri.disabled = true; uri.value = ""; uri.placeholder = switchNote; uri.title = "原本的連結會保留，關掉第二頁就恢復"; test.hidden = true; }
+  return el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:pos }), label, el("div", {}, uri, test));
+}
+const rmSwitchAt = () => (rmForm.page2 && rmForm.page2.enabled ? rmForm.page2.entry : -1);
 function rmRenderButtons(){
-  $("rmBtnRows").replaceChildren(...rmForm.buttons.map((b, i) => {
-    const label = el("input", { maxlength:"20", placeholder:"按鈕名稱", "aria-label":RM_POS[i] + "名稱" }); label.value = b.label;
-    const uri = el("input", { maxlength:"1000", placeholder:"https://…", inputmode:"url", "aria-label":RM_POS[i] + "連結" }); uri.value = b.uri;
-    label.oninput = () => { b.label = label.value; rmRenderPreview(); rmMark(); };
-    uri.oninput = () => { b.uri = uri.value.trim(); rmMark(); };
-    const test = el("a", { class:"clear", target:"_blank", rel:"noopener", text:"開啟連結測試" });
-    test.onclick = e => { if (!/^https?:\/\//.test(b.uri)){ e.preventDefault(); alert("連結要是 https:// 開頭"); } else test.href = b.uri; };
-    return el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:RM_POS[i] }), label, el("div", {}, uri, test));
-  }));
+  const sw = rmSwitchAt();
+  $("rmBtnRows").replaceChildren(...rmForm.buttons.map((b, i) =>
+    rmBtnRow(RM_POS[i], b, () => { rmRenderPreview(); rmRenderP2Entry(); }, i === sw ? "→ 翻到第二頁" : "")));
   rmRenderPreview();
 }
 function rmRenderPreview(){
-  const k = rmForm.default.imageKey;
-  const ov = el("div", { class:"ov" }, ...rmForm.buttons.map(b => el("span", { text:b.label })));
+  const k = rmForm.default.imageKey, sw = rmSwitchAt();
+  const ov = el("div", { class:"ov" }, ...rmForm.buttons.map((b, i) => el("span", { class: i === sw ? "sw" : "", text: i === sw ? `${b.label} ⇄ 第二頁` : b.label })));
   $("rmPv").replaceChildren(...(k ? [el("img", { src:rmThumb(k), alt:"平常選單預覽" })] : []), ov);
+}
+function rmRenderP2Entry(){
+  const p = rmForm.page2;
+  $("p2Entry").replaceChildren(...rmForm.buttons.map((b, i) => el("option", { value:String(i), text:`${RM_POS[i]}「${b.label || "未命名"}」` })));
+  $("p2Entry").value = String(p.entry);
+}
+function rmRenderP2(){
+  const p = rmForm.page2;
+  $("p2On").checked = !!p.enabled;
+  $("p2Body").hidden = !p.enabled;
+  rmRenderP2Entry();
+  $("p2Img").replaceChildren(...rmImgSelect(p.imageKey, v => { p.imageKey = v; rmRenderP2Preview(); rmRenderLib(); rmMark(); }));
+  $("p2Rows").replaceChildren(
+    el("div", { class:"rmbtnrow" }, el("span", { class:"pos", text:"上方左" }), el("span", { text:"回主選單" }), el("span", { class:"hint", style:"margin:0", text:"固定：翻回主選單" })),
+    rmBtnRow("上方右", p.extra, rmRenderP2Preview),
+    ...p.buttons.map((b, i) => rmBtnRow(RM_POS[i], b, rmRenderP2Preview)));
+  rmRenderP2Preview();
+}
+function rmRenderP2Preview(){
+  const p = rmForm.page2, k = p.imageKey;
+  const ov = el("div", { class:"ov" }, el("span", { class:"sw", text:"回主選單" }), el("span", { class:"none" }), el("span", { text:p.extra.label }),
+    ...p.buttons.map(b => el("span", { text:b.label })));
+  $("p2Pv").replaceChildren(...(k ? [el("img", { src:rmThumb(k), alt:"第二頁預覽" })] : []), ov);
 }
 
 function rmImgSelect(value, onChange){
@@ -1560,7 +1623,7 @@ function rmCopyYear(){
 }
 
 function rmRenderLib(){
-  const used = new Set([rmForm.default.imageKey, ...rmForm.schedule.map(e => e.imageKey)]);
+  const used = new Set([rmForm.default.imageKey, ...rmForm.schedule.map(e => e.imageKey), rmForm.page2.imageKey].filter(Boolean));
   $("rmLibTotal").textContent = rm.images.length ? `共 ${rm.images.length} 張` : "";
   $("rmLib").replaceChildren(...rm.images.map(i => {
     const ren = el("button", { class:"rowdel", type:"button", text:"改名" });
@@ -1568,7 +1631,7 @@ function rmRenderLib(){
       const n = prompt("圖片名稱", i.name); if (!n || n.trim() === i.name) return;
       const r = await api("PUT", "/richmenu/images/" + i.key, { name:n.trim() }).catch(() => null);
       if (!r || !r.ok){ alert("改名失敗：" + ((r && r.errors) || ["連線失敗"]).join("、")); return; }
-      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderP2(); rmRenderLib();
     };
     const del = el("button", { class:"rowdel", type:"button", text:"刪除" });
     del.disabled = used.has(i.key);
@@ -1577,7 +1640,7 @@ function rmRenderLib(){
       if (!confirm(`刪除圖片「${i.name}」？`)) return;
       const r = await api("DELETE", "/richmenu/images/" + i.key).catch(() => null);
       if (!r || !r.ok){ alert("刪除失敗：" + ((r && r.errors) || ["連線失敗"]).join("、")); return; }
-      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+      rm.images = r.images; rmRenderDefault(); rmRenderSchedule(); rmRenderP2(); rmRenderLib();
     };
     const off = i.w !== 2500 || i.h !== 1686;
     return el("div", { class:"rmimg" },
@@ -1632,7 +1695,7 @@ async function rmUpload(files){
   $("rmUpMsg").textContent = lines.join("　"); $("rmUpMsg").className = "hint " + (lines.some(l => l.startsWith("✗")) ? "err" : "ok");
   $("rmFile").value = "";
   rmSetBusy(false);
-  rmRenderDefault(); rmRenderSchedule(); rmRenderLib();
+  rmRenderDefault(); rmRenderSchedule(); rmRenderP2(); rmRenderLib();
 }
 
 async function rmSave(){
@@ -1673,6 +1736,8 @@ $("rmAcct").onchange = () => {
 };
 $("rmReload").onclick = () => { if (!rmDirty || confirm("目前的修改還沒儲存，確定要重新整理嗎？")) rmLoad(rm.account && rm.account.key); };
 $("rmAuto").onchange = rmMark;
+$("p2On").onchange = () => { rmForm.page2.enabled = $("p2On").checked; rmMark(); rmRenderP2(); rmRenderButtons(); };
+$("p2Entry").onchange = () => { rmForm.page2.entry = Number($("p2Entry").value); rmMark(); rmRenderButtons(); };
 $("rmChatBar").oninput = () => { rmForm.chatBarText = $("rmChatBar").value; rmMark(); };
 $("rmAddSch").onclick = () => { rmForm.schedule.push({ name:"", from:"", to:"", imageKey:"", chatBarText:"" }); rmMark(); rmRenderSchedule(); };
 $("rmCopyYear").onclick = rmCopyYear;
@@ -1689,13 +1754,14 @@ $("rmCopyFrom").onclick = async () => {
   const r = await api("GET", "/richmenu/" + other.key + "?t=" + Date.now()).catch(() => null);
   if (!r || !r.ok || !r.account.settings){ alert(`「${other.name}」還沒有設定可以複製`); return; }
   const s = JSON.parse(JSON.stringify(r.account.settings));
-  rmForm = { buttons:s.buttons, chatBarText:s.chatBarText, auto:false, default:s.default, schedule:s.schedule.map(e => ({ ...e, id:undefined })) };
+  rmForm = { buttons:s.buttons, chatBarText:s.chatBarText, auto:false, default:s.default, schedule:s.schedule.map(e => ({ ...e, id:undefined })), page2:rmP2Init(s.page2) };
   rmRenderAll(); rmMark();
   rmMsg(`已複製「${other.name}」的設定（自動切換先保持關閉），確認後按「儲存」。`, "ok");
 };
 $("rmApply").onclick = async () => {
   const a = rm.account;
-  if (!confirm(`把「${a.bot ? a.bot.displayName : a.name}」所有好友的預設選單換成今天該顯示的「${a.expected}」？`)) return;
+  const tabs = a.settings && a.settings.page2 && a.settings.page2.enabled;
+  if (!confirm(`把「${a.bot ? a.bot.displayName : a.name}」所有好友的預設選單換成今天該顯示的「${a.expected}」${tabs ? "（含第二頁）" : ""}？`)) return;
   const r = await rmAction("/apply", undefined, "套用中…（第一次使用某款圖會先上傳到 LINE，約需幾秒）");
   if (!r) return;
   rmMsg(r.changed ? `✓ 已換成「${r.entry}」，好友重新打開聊天室就會看到` : `目前已經是「${r.entry}」，不用切換`, "ok");
@@ -1705,7 +1771,9 @@ $("rmTest").onclick = async () => {
   const sel = $("rmTestSel"), label = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : "";
   const r = await rmAction("/test", { entryId: sel.value }, "套用到你的 LINE 中…");
   if (!r) return;
-  rmMsg(`✓ 已把「${r.entry}」套用到你自己的 LINE（其他好友不受影響）。打開這個官方帳號的聊天室查看；測完記得按「取消我的測試選單」。`, "ok");
+  const p2 = rm.account.settings && rm.account.settings.page2;
+  const flip = p2 && p2.enabled ? `點主選單${RM_POS[p2.entry]}「${rm.account.settings.buttons[p2.entry].label}」可以翻到第二頁、再點「回主選單」翻回來。` : "";
+  rmMsg(`✓ 已把「${r.entry}」套用到你自己的 LINE（其他好友不受影響）。打開這個官方帳號的聊天室查看；${flip}測完記得按「取消我的測試選單」。`, "ok");
   void label;
   rmRefreshStatus();
 };

@@ -454,6 +454,39 @@
     .bar .btn{flex:none; padding:9px 14px; font-size:14px}
     #saveBtn .lg{display:none}
   }
+
+  /* 兩行下拉格子 */
+  .bigsel{position:relative; flex:1 1 320px; max-width:560px; min-width:0; min-height:50px; display:flex; align-items:center;
+          border:1px solid var(--border); border-radius:8px; background:#fff; padding:7px 38px 7px 12px}
+  .bigsel:hover{border-color:#d4cbc9}
+  .bigsel:focus-within{outline:2px solid rgba(180,95,109,.35); border-color:var(--brand)}
+  .bigsel::after{content:""; position:absolute; right:14px; top:50%; width:8px; height:8px; margin-top:-6px; border:solid #7d8087; border-width:0 1.8px 1.8px 0; transform:rotate(45deg); pointer-events:none}
+  .bigsel .bs-txt{min-width:0; line-height:1.35}
+  .bigsel b{display:block; font-size:15px; font-weight:600; overflow-wrap:anywhere}
+  .bigsel small{display:block; font-size:13px; color:var(--muted); margin-top:1px}
+  .bigsel select{position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; font-size:16px; min-width:0 !important; margin:0}
+  .rtools .bigsel + .bigsel{flex-basis:260px}
+
+  /* 其他頁面：手機排版 */
+  @media (max-width:640px){
+    .rtools .bigsel{grid-column:1/-1; max-width:none}
+    #osDays{grid-column:span 2}
+    #tab-settings .rtools{grid-template-columns:repeat(4,minmax(0,1fr))}
+    #tab-settings #planBadge{grid-column:1/-1; justify-self:start}
+    #tab-settings #activateBtn{grid-column:1/-1}
+    #tab-settings .rtools .btn{padding:8px 4px}
+    .rmstat{grid-template-columns:1fr; gap:8px}
+    .rmstat img.pic{display:none}
+    .rmstat dl{grid-template-columns:1fr; gap:0}
+    .rmstat dt{font-size:12px; margin-top:8px}
+    .rmstat dt:first-child{margin-top:0}
+    .rmacts{display:grid; grid-template-columns:1fr auto; gap:8px}
+    .rmacts > .btn.primary{grid-column:1/-1}
+    .rmacts select{min-width:0; width:100%}
+    .rmbtnrow{grid-template-columns:1fr; gap:6px; padding:12px 0; margin:0; border-top:1px solid var(--line)}
+    .rmbtnrow .pos{font-weight:600; color:var(--ink); font-size:13px}
+    .mlist .mrow, .mrow{gap:6px}
+  }
 </style>
 </head>
 <body>
@@ -845,7 +878,7 @@
       <button class="btn plain" id="newPlanBtn">新增方案</button>
       <button class="btn plain" id="dupPlanBtn">複製</button>
       <button class="btn plain" id="renamePlanBtn">重新命名</button>
-      <button class="btn danger" id="delPlanBtn">刪除</button>
+      <button class="btn plain warnbtn" id="delPlanBtn">刪除</button>
     </div>
     <p class="hint" id="planHint" style="margin:8px 0 0"></p>
     <label class="check wide" style="margin-top:10px"><input type="checkbox" id="s-paused"><span>暫停活動<small>勾選後按下方「儲存」生效：客人打開抽獎頁會看到「目前沒有活動喔」的插圖畫面，不能抽。取消勾選再儲存就恢復；抽獎紀錄和期數都不變，已抽過的人恢復後也不能再抽。已抽到的兌換碼照常可以查看、核對。</small></span></label>
@@ -2727,6 +2760,27 @@ async function boot(){
   showTab(location.hash.slice(1) || "settings");
   openScanned();
 }
+/* 下拉選單放大成兩行的格子：「名稱｜期間」上下分開顯示，長名稱不會被切掉。
+ * 原本的 <select> 還在（透明蓋在上面），點了一樣跳出系統選單，程式照舊讀寫它的 value。 */
+function bigSelect(sel){
+  const box = el("div", { class:"bigsel" }), t = el("b"), sub = el("small");
+  sel.replaceWith(box);
+  box.append(el("div", { class:"bs-txt" }, t, sub), sel);
+  const sync = () => {
+    const o = sel.options[sel.selectedIndex], s = o ? o.text : "", i = s.indexOf("｜");
+    t.textContent = i < 0 ? s : s.slice(0, i);
+    sub.textContent = i < 0 ? "" : s.slice(i + 1); sub.hidden = i < 0;
+  };
+  for (const k of ["value", "selectedIndex"]){
+    const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, k);
+    Object.defineProperty(sel, k, { configurable:true, get(){ return d.get.call(this); }, set(v){ d.set.call(this, v); sync(); } });
+  }
+  sel.addEventListener("change", sync);
+  new MutationObserver(sync).observe(sel, { childList:true, subtree:true, characterData:true, attributes:true });
+  sync();
+}
+["campaignSel", "cmCamp", "planSel", "cmAcct", "osAcct", "rmAcct"].forEach(id => $(id) && bigSelect($(id)));
+
 boot();
 </script>
 </body>

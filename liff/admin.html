@@ -524,7 +524,7 @@
     </section>
     <section>
       <h2>優惠券</h2>
-      <p class="hint">在這裡建立的是 LINE 官方帳號的優惠券（和後台「優惠券」同一種），建立後不會自動發出。「好友介紹限定」只能在後台建立，這裡只能建一般或抽獎型。建立後可以按「發給名單」用 LINE 傳給某份顧客名單。</p>
+      <p class="hint">這裡列出這個帳號所有的優惠券（包含在官方帳號後台建立的）。新建立的不會自動發出，可以按「發給名單」用 LINE 傳給某份顧客名單。「好友介紹限定」的券只能在後台建立和管理，這裡只顯示、不能停止或發送（圖文選單的「優惠券」沒活動時連的就是它）。</p>
       <details id="cmCpForm" style="margin-top:8px"><summary>建立新的優惠券</summary>
         <div class="grid" style="margin-top:10px">
           <label class="f wide">優惠券名稱（最多 60 字）<input id="cpTitle" maxlength="60" placeholder="例：回購 100 元折抵"></label>
@@ -2249,21 +2249,26 @@ function cpSegOptions(sel){
 async function cmCpLoad(){
   const r = await cmCall("GET", `/crm/${$("cmAcct").value}/coupons?t=${Date.now()}`);
   if (!r.ok){ $("cmCp").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
-  if (!r.coupons.length){ $("cmCp").replaceChildren(el("p", { class:"hint", text:"這個帳號還沒有用 API 建立的優惠券（後台建立的不會出現在這裡）。" })); return; }
-  $("cmCp").replaceChildren(el("table", { class:"cmtable" },
+  if (!r.coupons.length){ $("cmCp").replaceChildren(el("p", { class:"hint", text:"這個帳號還沒有優惠券。" })); return; }
+  const live = r.coupons.filter(c => c.status !== "CLOSED"), closed = r.coupons.filter(c => c.status === "CLOSED");
+  const table = list => el("table", { class:"cmtable" },
     el("thead", {}, el("tr", {}, el("th", { text:"優惠券" }), el("th", { text:"期間" }), el("th", { text:"狀態" }), el("th"))),
-    el("tbody", {}, ...r.coupons.map(c => {
+    el("tbody", {}, ...list.map(c => {
       const tr = el("tr", {},
-        el("td", {}, el("b", { text:c.title }), el("span", { class:"hint", text:`　${cpReward(c)}${c.lottery ? `・抽獎 ${c.lottery}%` : ""}・${c.once ? "限用一次" : "不限次數"}${c.usageCondition ? "・" + c.usageCondition : ""}` })),
+        el("td", {}, el("b", { text:c.title }), el("span", { class:"hint", text:`　${c.condition === "referral" ? "好友介紹・" : ""}${cpReward(c)}${c.lottery ? `・抽獎 ${c.lottery}%` : ""}・${c.once ? "限用一次" : "不限次數"}${c.usageCondition ? "・" + c.usageCondition : ""}` })),
         el("td", { text:`${fmtYmd(c.start)} ～ ${fmtYmd(c.end)}` }),
         el("td", {}, el("span", { class:"pill " + (c.status === "RUNNING" ? "unused" : c.status === "CLOSED" ? "used" : "expired"), text:CP_STATUS[c.status] || c.status })),
         el("td", { class:"act" }));
-      if (c.status === "RUNNING"){
+      if (c.status === "RUNNING" && c.condition === "referral") tr.lastChild.append(el("span", { class:"hint", text:"在官方帳號後台管理" }));
+      else if (c.status === "RUNNING"){
         const sel = el("select", { class:"cpSegSel", "aria-label":"選擇名單" }); cpSegOptions(sel);
         tr.lastChild.append(sel, " ", cmBtn("發給名單", "secondary", b => cmCpSend(c, sel, b)), " ", cmBtn("停止", "danger", b => cmCpClose(c, b)));
       }
       return tr;
-    }))));
+    })));
+  $("cmCp").replaceChildren(
+    live.length ? table(live) : el("p", { class:"hint", text:"目前沒有進行中的優惠券。" }),
+    closed.length ? el("details", { style:"margin-top:10px" }, el("summary", { text:`已停止的 ${closed.length} 張` }), table(closed)) : null);
 }
 async function cmCpCreate(){
   const t = $("cpType").value, priced = t === "discount" || t === "cashBack";
@@ -2292,7 +2297,7 @@ async function cmCpSend(c, sel, b){
   alert(`已送出給 ${num(r.sent)} 人`);
 }
 async function cmCpClose(c, b){
-  if (!confirm(`停止優惠券「${c.title}」？\n停止後，已經領到的客人也不能再使用，而且無法恢復。`)) return;
+  if (!confirm(`停止優惠券「${c.title}」？\n停止後，已經領到的客人也不能再使用，而且無法恢復。\n（後台建立的券停止後，後台那張也會一起停止。）`)) return;
   b.disabled = true;
   const r = await cmCall("POST", `/crm/${$("cmAcct").value}/coupons/${c.id}/close`);
   if (!r.ok){ b.disabled = false; alert("停止失敗：" + (r.errors || []).join("、")); return; }

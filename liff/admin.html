@@ -487,6 +487,59 @@
     .rmbtnrow .pos{font-weight:600; color:var(--ink); font-size:13px}
     .mlist .mrow, .mrow{gap:6px}
   }
+
+  /* 頁內分類標籤 */
+  .subtabs{display:flex; gap:4px; margin:16px 0 0; padding:4px; background:#ece8e6; border-radius:10px; overflow-x:auto; scrollbar-width:none;
+           position:sticky; top:0; z-index:15}
+  .subtabs::-webkit-scrollbar{display:none}
+  .subtabs button{flex:1 0 auto; border:0; background:none; font:inherit; font-size:14px; color:#5d6067; padding:8px 14px; border-radius:7px; cursor:pointer; white-space:nowrap}
+  .subtabs button:hover{color:var(--ink)}
+  .subtabs button.on{background:#fff; color:var(--brand-ink); font-weight:600; box-shadow:0 1px 3px rgba(20,20,30,.1)}
+  .subtabs button[hidden]{display:none}
+  .subhide{display:none !important}
+  @media (max-width:1023px){ .subtabs{top:var(--toph,64px)} }
+  @media (max-width:600px){ .subtabs{margin-top:12px} .subtabs button{flex:0 0 auto; padding:8px 12px; font-size:13.5px} #setSub button{flex:1 0 auto} }
+
+  /* 獎項摘要列：桌機不顯示；手機收合成一行，點開才編輯 */
+  .ptable td.c-sum{display:none}
+  @media (max-width:820px){
+    .ptable tr{padding:0; gap:8px; overflow:hidden}
+    .ptable td.c-sum{display:block; grid-column:1/-1}
+    .psum{display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:none; font:inherit; color:var(--ink); padding:12px 14px; cursor:pointer}
+    .psum .pe{font-size:22px; width:30px; text-align:center; flex:none}
+    .psum .pt{flex:1; min-width:0}
+    .psum b{display:block; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+    .psum small{display:block; font-size:12.5px; color:var(--muted); margin-top:1px}
+    .psum .chev{width:9px; height:9px; border:solid #8b8e94; border-width:0 1.8px 1.8px 0; transform:rotate(45deg); margin:0 4px 4px; flex:none; transition:transform .15s}
+    .ptable tr.open .psum .chev{transform:rotate(-135deg); margin-bottom:-4px}
+    .ptable tr.off .psum{opacity:.6}
+    .ptable tr:not(.open) td:not(.c-sum){display:none}
+    .ptable tr.open{padding:0 14px 12px}
+    .ptable tr.open td.c-sum{margin:0 -14px; width:auto !important; border-bottom:1px solid var(--line)}
+  }
+
+  /* 節慶排程摘要列（手機、平板） */
+  .rmrow .rsum{display:none}
+  @media (max-width:1000px){
+    .rmrow{padding:0; overflow:hidden; row-gap:10px}
+    .rmrow .rsum{display:flex; grid-column:1/-1; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:none; font:inherit; color:var(--ink); padding:10px 12px; cursor:pointer}
+    .rmrow .rsum img{width:64px; aspect-ratio:2500/1686; object-fit:cover; border-radius:5px; background:#f4efee; flex:none}
+    .rmrow .rsum .pt{flex:1; min-width:0}
+    .rmrow .rsum b{display:block; font-size:15px}
+    .rmrow .rsum small{display:block; font-size:12.5px; color:var(--muted)}
+    .rmrow.now .rsum small{color:var(--ok); font-weight:600}
+    .rmrow .rsum .chev{width:9px; height:9px; border:solid #8b8e94; border-width:0 1.8px 1.8px 0; transform:rotate(45deg); margin:0 4px 4px; flex:none}
+    .rmrow.open .rsum .chev{transform:rotate(-135deg); margin-bottom:-4px}
+    .rmrow:not(.open) > *:not(.rsum){display:none}
+    .rmrow.open{padding:0 12px 12px}
+    .rmrow.open .rsum{margin:0 -12px; width:auto; border-bottom:1px solid var(--line)}
+    .rmrow.past > .rsum{opacity:.55}
+    .rmrow .tag{display:none}
+  }
+  /* 專屬選單：收起來時只留使用中、還沒選圖的 */
+  .wngrid.fold > .wnrow:not(.now):not(.miss){display:none}
+  .wnrow.miss{border-color:#efc4c4}
+  .wnmore{margin-top:10px}
 </style>
 </head>
 <body>
@@ -767,7 +820,15 @@
     <div class="errors" id="rmErrors"></div>
 
     <div id="rmForm" hidden>
-      <section>
+      <nav class="subtabs" id="rmSub" aria-label="選單分類">
+        <button type="button" data-sub="btns">按鈕與連結</button>
+        <button type="button" data-sub="sch">節慶排程</button>
+        <button type="button" data-sub="p2">第二頁</button>
+        <button type="button" data-sub="won" id="rmSubWon">抽獎客人專屬</button>
+        <button type="button" data-sub="lib">圖片庫</button>
+        <button type="button" data-sub="log">紀錄</button>
+      </nav>
+      <section data-sub="sch">
         <h2>自動切換</h2>
         <label class="check"><input type="checkbox" id="rmAuto"><span>每天依節慶日期自動切換
           <small>開啟後每小時檢查一次：日期一到（台灣時間約 00:05）就換成該節慶的選單，節慶結束換回「平常選單」。所有好友都會看到。</small></span></label>
@@ -777,7 +838,7 @@
         </div>
       </section>
 
-      <section>
+      <section data-sub="btns">
         <h2>按鈕與連結</h2>
         <p class="hint">6 格位置固定（上排 3 格、下排 3 格），平常與節慶選單共用同一組連結。儲存後，下次切換就會用新的連結；想馬上生效請按「立即套用今天的選單」。</p>
         <div class="rmbtns">
@@ -789,13 +850,13 @@
         </div>
       </section>
 
-      <section>
+      <section data-sub="btns">
         <h2>平常選單</h2>
         <p class="hint">不在任何節慶期間的日子顯示這一款。</p>
         <div class="imgpick" id="rmDefault"></div>
       </section>
 
-      <section>
+      <section data-sub="p2">
         <h2>第二頁（療程介紹）</h2>
         <p class="hint">開啟後，主選單上選定的那一格會變成「翻到第二頁」。第二頁上方左邊是「回主選單」、右邊是一個連結，下方 6 格；第二頁不跟著節慶換圖。圖要照第二頁版面做（上方一列占高度 15%）。</p>
         <label class="check"><input type="checkbox" id="p2On"><span>開啟第二頁
@@ -812,7 +873,7 @@
         </div>
       </section>
 
-      <section id="wnSec" hidden>
+      <section id="wnSec" data-sub="won" hidden>
         <h2>抽獎客人的專屬選單</h2>
         <p class="hint">依客人這一期的抽獎狀態，把選單的其中一格換掉，其他格子、節慶換圖、第二頁都和一般選單一樣。每一款節慶圖都要選一張對應的專屬圖（只差那一格）。
           客人抽中、門市兌換、取消兌換、刪除或清空紀錄的當下就換；過期的人每小時自動換回一般選單。</p>
@@ -838,7 +899,7 @@
         <p class="hint" id="wnMsg" style="margin:8px 0 0"></p>
       </section>
 
-      <section>
+      <section data-sub="sch">
         <h2>節慶排程 <span class="total" id="rmSchTotal"></span></h2>
         <p class="hint">開始日、結束日都包含在內。<b>農曆節日（春節、端午、七夕、中秋）每年國曆日期不同</b>，每年年底請補下一年；可以先按「複製到下一年」再改日期。選單列文字空白就用上面的設定。</p>
         <div id="rmSch"></div>
@@ -847,7 +908,7 @@
         <button type="button" class="add" id="rmDropPast" hidden>刪除已結束的排程</button>
       </section>
 
-      <section>
+      <section data-sub="lib">
         <h2>圖片庫 <span class="total" id="rmLibTotal"></span></h2>
         <p class="hint">建議 2500×1686、1 MB 以內的 PNG 或 JPEG，版面對齊上排 3 格、下排 3 格。所有帳號共用；正在使用的圖片不能刪除。</p>
         <input type="file" id="rmFile" accept="image/png,image/jpeg" multiple hidden>
@@ -856,7 +917,7 @@
         <div class="rmlib" id="rmLib"></div>
       </section>
 
-      <section>
+      <section data-sub="log">
         <h2>切換紀錄</h2>
         <ul class="rmlog" id="rmLog"></ul>
         <div class="rmacts">
@@ -881,16 +942,17 @@
       <button class="btn plain warnbtn" id="delPlanBtn">刪除</button>
     </div>
     <p class="hint" id="planHint" style="margin:8px 0 0"></p>
-    <label class="check wide" style="margin-top:10px"><input type="checkbox" id="s-paused"><span>暫停活動<small>勾選後按下方「儲存」生效：客人打開抽獎頁會看到「目前沒有活動喔」的插圖畫面，不能抽。取消勾選再儲存就恢復；抽獎紀錄和期數都不變，已抽過的人恢復後也不能再抽。已抽到的兌換碼照常可以查看、核對。</small></span></label>
-    <label class="f" style="margin-top:10px;max-width:560px">沒有活動時，「優惠券」改連到（選填）
-      <input id="s-noEventUrl" maxlength="300" inputmode="url" placeholder="https://lin.ee/…（例如好友推薦優惠券）">
-      <small class="hint" style="margin:4px 0 0">暫停、還沒開始或已結束時，客人點圖文選單的「優惠券」會直接打開這個網址；留空就顯示「目前沒有活動喔」畫面。已經抽到獎的客人仍先看到自己的兌換碼，下方多一個「介紹好友・領優惠券」按鈕。</small>
-    </label>
   </section>
+
+  <nav class="subtabs" id="setSub" aria-label="設定分類">
+    <button type="button" data-sub="basic">活動內容</button>
+    <button type="button" data-sub="prizes">獎項與機率</button>
+    <button type="button" data-sub="more">暫停・進階</button>
+  </nav>
 
   <div class="errors" id="errors"></div>
 
-  <section>
+  <section data-sub="basic">
     <h2>活動內容</h2>
     <p class="hint">日期空白代表不限制，結束日當天仍可抽獎。更改活動開始日或結束日會被視為新的一期，已抽過的客人可以再抽一次。改了抽獎次數，記得一併修改「標題下方說明」的文字。</p>
     <div class="grid">
@@ -915,15 +977,10 @@
       </label>
       <label class="f">活動開始日<input type="date" id="s-start"><button type="button" class="clear" data-clear="s-start">清除（不限）</button></label>
       <label class="f">活動結束日<input type="date" id="s-end"><button type="button" class="clear" data-clear="s-end">清除（不限）</button></label>
-      <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
-      <label class="f">傳到聊天室訊息的最後一句<input id="s-chatEnd" maxlength="40"></label>
-      <label class="check wide"><input type="checkbox" id="s-requireFriend"><span>必須是官方帳號好友才能抽<small>還不是好友的客人會先看到「加入好友」按鈕，加好友後才能抽。已經抽過的人不受影響。</small></span></label>
-      <label class="f">官方帳號 ID（給「加入好友」按鈕用）<input id="s-oaId" maxlength="21" placeholder="例：@qiji"></label>
-      <label class="check wide"><input type="checkbox" id="s-showOdds"><span>在抽獎頁公開獎項與機率<small>客人可以點開「獎項與機率」查看每個獎項的中獎機率。關閉時，外部也查不到機率。</small></span></label>
     </div>
   </section>
 
-  <section>
+  <section data-sub="prizes">
     <h2>獎項 <span class="total" id="total"></span></h2>
     <p class="hint">「機率」是相對權重，系統會自動換算成百分比。代碼會出現在兌換碼開頭，方便門市辨識（例：WAX90-1212AB3C）。使用期限可選「抽中後幾天內」或「指定日期前」。</p>
     <table class="ptable">
@@ -937,7 +994,27 @@
     <button type="button" class="add" id="addPrize">＋ 新增獎項</button>
   </section>
 
-  <section id="shakeFeel">
+  <section data-sub="more">
+    <h2>暫停活動</h2>
+    <label class="check wide"><input type="checkbox" id="s-paused"><span>暫停活動<small>勾選後按下方「儲存」生效：客人打開抽獎頁會看到「目前沒有活動喔」的插圖畫面，不能抽。取消勾選再儲存就恢復；抽獎紀錄和期數都不變，已抽過的人恢復後也不能再抽。已抽到的兌換碼照常可以查看、核對。</small></span></label>
+    <label class="f" style="margin-top:10px;max-width:560px">沒有活動時，「優惠券」改連到（選填）
+      <input id="s-noEventUrl" maxlength="300" inputmode="url" placeholder="https://lin.ee/…（例如好友推薦優惠券）">
+      <small class="hint" style="margin:4px 0 0">暫停、還沒開始或已結束時，客人點圖文選單的「優惠券」會直接打開這個網址；留空就顯示「目前沒有活動喔」畫面。已經抽到獎的客人仍先看到自己的兌換碼，下方多一個「介紹好友・領優惠券」按鈕。</small>
+    </label>
+  </section>
+
+  <section data-sub="more">
+    <h2>頁面文字與好友</h2>
+    <div class="grid">
+      <label class="f">頁面底部備註<input id="s-foot" maxlength="40"></label>
+      <label class="f">傳到聊天室訊息的最後一句<input id="s-chatEnd" maxlength="40"></label>
+      <label class="check wide"><input type="checkbox" id="s-requireFriend"><span>必須是官方帳號好友才能抽<small>還不是好友的客人會先看到「加入好友」按鈕，加好友後才能抽。已經抽過的人不受影響。</small></span></label>
+      <label class="f">官方帳號 ID（給「加入好友」按鈕用）<input id="s-oaId" maxlength="21" placeholder="例：@qiji"></label>
+      <label class="check wide"><input type="checkbox" id="s-showOdds"><span>在抽獎頁公開獎項與機率<small>客人可以點開「獎項與機率」查看每個獎項的中獎機率。關閉時，外部也查不到機率。</small></span></label>
+    </div>
+  </section>
+
+  <section id="shakeFeel" data-sub="more">
     <h2>搖晃手感</h2>
     <p class="hint">建議實際用手機測試後再微調。</p>
     <div class="grid">
@@ -1053,7 +1130,8 @@ function renderPrizes(){
   $("prizes").innerHTML = prizes.map((p, i) => {
     const mode = validityMode(p.validity);
     const pct = p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—";
-    return `<tr class="${p.enabled ? "" : "off"}" data-i="${i}">
+    return `<tr class="${p.enabled ? "" : "off"}${openPrizes.has(p) ? " open" : ""}" data-i="${i}">
+      <td class="c-sum"><button type="button" class="psum" data-act="toggle" aria-expanded="${openPrizes.has(p)}"><span class="pe">${esc(p.emoji || "🎁")}</span><span class="pt"><b>${esc(p.title || "（未命名獎項）")}</b><small>${prizeSumText(p, pct)}</small></span><span class="chev"></span></button></td>
       <td class="c-on keep"><label class="onl"><input type="checkbox" data-k="enabled" ${p.enabled ? "checked" : ""} title="啟用"><span class="mob">${p.enabled ? "啟用中" : "已停用"}</span></label></td>
       <td class="c-emoji"><input data-k="emoji" value="${esc(p.emoji || "")}" maxlength="4"></td>
       <td class="c-id"><input data-k="id" value="${esc(p.id)}" maxlength="12" placeholder="例：WAX90"></td>
@@ -1078,12 +1156,21 @@ function renderPrizes(){
   }).join("");
 }
 
+const openPrizes = new WeakSet();
+function prizeSumText(p, pct){
+  const m = validityMode(p.validity);
+  const v = m === "days" ? `${p.validity} 天內` : m === "date" ? `${String(p.validity).replace(/-/g, "/")} 前` : "不限期限";
+  return `${p.enabled ? "" : "已停用 · "}${p.id || "—"} · 機率 ${pct} · ${esc(v)}`;
+}
 function updatePcts(){
   const total = prizes.reduce((s,p) => s + (p.enabled && p.weight > 0 ? Number(p.weight) : 0), 0);
   $("total").textContent = `啟用 ${prizes.filter(p => p.enabled && p.weight > 0).length} 項 · 權重合計 ${+total.toFixed(2)}`;
   $("prizes").querySelectorAll("tr").forEach(tr => {
     const p = prizes[tr.dataset.i], el = tr.querySelector(".pct");
-    if (p && el) el.textContent = "實際機率 " + (p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—");
+    const pc = p && p.enabled && total > 0 && p.weight > 0 ? (p.weight / total * 100).toFixed(1) + "%" : "—";
+    if (p && el) el.textContent = "實際機率 " + pc;
+    const sm = tr.querySelector(".psum small"), sb = tr.querySelector(".psum b"), se = tr.querySelector(".psum .pe");
+    if (p && sm){ sm.innerHTML = prizeSumText(p, pc); sb.textContent = p.title || "（未命名獎項）"; se.textContent = p.emoji || "🎁"; }
   });
 }
 $("prizes").addEventListener("input", e => {
@@ -1099,12 +1186,18 @@ $("prizes").addEventListener("input", e => {
   markDirty();
   // 只有影響顯示的欄位才重畫，避免輸入時游標跳走
   if (["enabled","vmode"].includes(k)) renderPrizes();
-  else if (k === "weight") updatePcts();           // 只更新百分比文字，不重畫，打字時游標不會跳走
+  else updatePcts();           // 只更新百分比文字，不重畫，打字時游標不會跳走
   if (k === "id" && el.value !== p.id){ const pos = el.selectionStart; el.value = p.id; el.setSelectionRange(pos, pos); }
 });
 $("prizes").addEventListener("click", e => {
   const b = e.target.closest("button[data-act]"); if (!b) return;
   const i = Number(b.closest("tr").dataset.i), act = b.dataset.act;
+  if (act === "toggle"){
+    const p = prizes[i], tr = b.closest("tr");
+    if (openPrizes.has(p)) openPrizes.delete(p); else openPrizes.add(p);
+    tr.classList.toggle("open", openPrizes.has(p)); b.setAttribute("aria-expanded", openPrizes.has(p));
+    return;
+  }
   if (act === "del"){
     if (!confirm(`確定刪除「${prizes[i].title || "這個獎項"}」？`)) return;
     prizes.splice(i, 1);
@@ -1117,6 +1210,7 @@ $("prizes").addEventListener("click", e => {
 $("addPrize").addEventListener("click", () => {
   let n = prizes.length + 1; while (prizes.some(p => p.id === "PRIZE" + n)) n++;
   prizes.push({ id:"PRIZE" + n, enabled:true, weight:10, emoji:"🎁", title:"", desc:"", validity:"7" });
+  openPrizes.add(prizes[prizes.length - 1]);
   markDirty(); renderPrizes();
   const rows = $("prizes").querySelectorAll("tr"); rows[rows.length - 1].querySelector('[data-k="title"]').focus();
 });
@@ -2104,6 +2198,7 @@ function rmRenderDefault(){
   $("rmDefault").replaceChildren(...rmImgSelect(rmForm.default.imageKey, v => { rmForm.default.imageKey = v; rmRenderPreview(); rmMark(); }));
 }
 
+const rmOpenSch = new WeakSet();
 function rmRenderSchedule(){
   const today = rmToday();
   const rows = [...rmForm.schedule].sort((a, b) => (a.from || "9").localeCompare(b.from || "9"));
@@ -2121,11 +2216,22 @@ function rmRenderSchedule(){
     to.onchange = () => { e.to = to.value; rmMark(); rmRenderSchedule(); };
     const del = el("button", { class:"rowdel", type:"button", text:"刪除" });
     del.onclick = () => { rmForm.schedule = rmForm.schedule.filter(x => x !== e); rmMark(); rmRenderSchedule(); };
-    const pick = el("div", { class:"imgpick full", "data-label":"圖片" }, ...rmImgSelect(e.imageKey, v => { e.imageKey = v; rmMark(); }));
-    return el("div", { class:"rmrow" + (past ? " past" : "") + (now ? " now" : "") },
+    const [isel, iimg] = rmImgSelect(e.imageKey, v => { e.imageKey = v; rmMark(); sth.src = v ? rmThumb(v) : ""; });
+    const pick = el("div", { class:"imgpick full", "data-label":"圖片" }, isel, iimg);
+    const md = d => d ? d.slice(5).replace("-", "/") : "?";
+    const sth = el("img", { alt:"" }); if (e.imageKey) sth.src = rmThumb(e.imageKey);
+    const sname = el("b", { text:e.name || "（未命名）" });
+    name.addEventListener("input", () => { sname.textContent = name.value || "（未命名）"; });
+    const sum = el("button", { type:"button", class:"rsum", "aria-expanded":String(rmOpenSch.has(e)) }, sth,
+      el("span", { class:"pt" }, sname, el("small", { text:`${e.from ? e.from.slice(0, 4) + "/" : ""}${md(e.from)}～${md(e.to)}${now ? " · ● 使用中" : tag.textContent ? " · " + tag.textContent : ""}` })),
+      el("span", { class:"chev" }));
+    sum.onclick = () => { if (rmOpenSch.has(e)) rmOpenSch.delete(e); else rmOpenSch.add(e); row.classList.toggle("open", rmOpenSch.has(e)); sum.setAttribute("aria-expanded", rmOpenSch.has(e)); };
+    const row = el("div", { class:"rmrow" + (past ? " past" : "") + (now ? " now" : "") + (rmOpenSch.has(e) ? " open" : "") },
+      sum,
       el("div", { class:"full", "data-label":"名稱" }, name, tag),
       el("div", { "data-label":"開始日" }, from), el("div", { "data-label":"結束日" }, to),
       pick, el("div", { class:"full", "data-label":"選單列文字（選填）" }, bar), el("div", { class:"rmrowact" }, del));
+    return row;
   });
   $("rmSch").replaceChildren(...(rows.length ? [head, ...out] : [el("p", { class:"empty", text:"還沒有排程，全年都會顯示平常選單。" })]));
   const pastN = rows.filter(e => e.to && e.to < today).length;
@@ -2264,6 +2370,8 @@ function wnMsg(text, cls){ $("wnMsg").textContent = text || ""; $("wnMsg").class
 async function wnLoad(){
   const a = rm.account;
   $("wnSec").hidden = !(a && a.settings);
+  $("rmSubWon").hidden = $("wnSec").hidden;
+  if ($("wnSec").hidden && subShow.rmSub && subShow.rmSub.cur === "won") subShow.rmSub("btns");
   if ($("wnSec").hidden) return;
   const r = await api("GET", `/richmenu/${a.key}/won?t=${Date.now()}`).catch(() => null);
   if (!r || !r.ok){ $("wnStatus").replaceChildren(el("p", { class:"hint err", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
@@ -2311,6 +2419,23 @@ function wnRender(){
   $("wnLabel").value = wnForm.label;
   $("wnImgs").replaceChildren(...wnRows(wnForm.images, wnForm.label || "我的兌換碼"));
   $("wnUsedImgs").replaceChildren(...wnRows(wnForm.used.images, wnForm.used.label || "介紹好友"));
+  ["wnImgs", "wnUsedImgs"].forEach(wnFold);
+}
+const wnUnfold = new Set();
+function wnFold(id){
+  const grid = $(id), rows = [...grid.children];
+  rows.forEach(r => { if (!r.querySelector(".wnsel select").value) r.classList.add("miss"); });
+  const hidden = rows.filter(r => !r.classList.contains("now") && !r.classList.contains("miss")).length;
+  let btn = $(id + "More");
+  if (!btn){ btn = el("button", { type:"button", class:"add wnmore", id:id + "More" }); grid.after(btn); }
+  const sync = () => {
+    const open = wnUnfold.has(id);
+    grid.classList.toggle("fold", !open);
+    btn.hidden = !hidden;
+    btn.textContent = open ? "只顯示使用中的節慶" : `顯示其他 ${hidden} 款節慶`;
+  };
+  btn.onclick = () => { if (wnUnfold.has(id)) wnUnfold.delete(id); else wnUnfold.add(id); sync(); };
+  sync();
 }
 function wnRows(imgs, label){
   const cur = wn.current;
@@ -2362,7 +2487,7 @@ $("rmAuto").onchange = rmMark;
 $("p2On").onchange = () => { rmForm.page2.enabled = $("p2On").checked; rmMark(); rmRenderP2(); rmRenderButtons(); };
 $("p2Entry").onchange = () => { rmForm.page2.entry = Number($("p2Entry").value); rmMark(); rmRenderButtons(); };
 $("rmChatBar").oninput = () => { rmForm.chatBarText = $("rmChatBar").value; rmMark(); };
-$("rmAddSch").onclick = () => { rmForm.schedule.push({ name:"", from:"", to:"", imageKey:"", chatBarText:"" }); rmMark(); rmRenderSchedule(); };
+$("rmAddSch").onclick = () => { const e = { name:"", from:"", to:"", imageKey:"", chatBarText:"" }; rmForm.schedule.push(e); rmOpenSch.add(e); rmMark(); rmRenderSchedule(); };
 $("rmCopyYear").onclick = rmCopyYear;
 $("rmDropPast").onclick = () => {
   const t = rmToday(), n = rmForm.schedule.filter(e => e.to && e.to < t).length;
@@ -2780,6 +2905,33 @@ function bigSelect(sel){
   sync();
 }
 ["campaignSel", "cmCamp", "planSel", "cmAcct", "osAcct", "rmAcct"].forEach(id => $(id) && bigSelect($(id)));
+
+/* 頁內分類標籤：一次只顯示一組設定，頁面短很多。記住上次看的分類。 */
+const subShow = {};
+function subTabs(navId){
+  const nav = $(navId), scope = nav.closest("[id^=tab-]"), key = "qiji-admin-sub-" + navId;
+  const show = name => {
+    const btn = nav.querySelector(`button[data-sub="${name}"]:not([hidden])`) || nav.querySelector("button:not([hidden])");
+    name = btn.dataset.sub; show.cur = name;
+    nav.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === btn));
+    scope.querySelectorAll("section[data-sub]").forEach(sec => sec.classList.toggle("subhide", sec.dataset.sub !== name));
+    try{ localStorage.setItem(key, name); }catch{}
+  };
+  nav.addEventListener("click", e => {
+    const b = e.target.closest("button[data-sub]"); if (!b) return;
+    show(b.dataset.sub);
+    b.scrollIntoView({ block:"nearest", inline:"center" });
+    const top = nav.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(nav).top) || 0);
+    if (scrollY > top) scrollTo({ top });
+  });
+  let last = null; try{ last = localStorage.getItem(key); }catch{}
+  show(last || nav.querySelector("button").dataset.sub);
+  subShow[navId] = show;
+}
+subTabs("setSub"); subTabs("rmSub");
+const topH = () => document.documentElement.style.setProperty("--toph", document.querySelector("header.top").offsetHeight + "px");
+addEventListener("resize", topH); topH();
+
 
 boot();
 </script>

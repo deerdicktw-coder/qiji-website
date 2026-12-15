@@ -206,6 +206,22 @@
   /* ---------- LINE 數據 ---------- */
   .tile .v small{font-size:15px; color:var(--muted); font-weight:400}
   .tile .s.up{color:var(--ok)} .tile .s.down{color:var(--danger)}
+  /* 名單與提醒 */
+  .cmwarn{background:#fff4e5; border:1px solid #f3d19c; color:#7a4b00; border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.7; margin-top:10px}
+  .cmwarn b{color:#5c3800}
+  .cmtable td, .cmtable th{padding:8px 6px}
+  .cmtable td.n{text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .cmtable td.act{text-align:right; white-space:nowrap}
+  .cmtable .btn, .cmacts .btn{font-size:13px; padding:7px 14px}
+  .cmacts{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px}
+  .cmprev{white-space:pre-wrap; background:#f3f7f0; border-radius:12px; padding:12px 14px; font-size:14px; line-height:1.6; margin:6px 0 0}
+  #tab-crm textarea{font:inherit; color:var(--ink); border:1px solid var(--hairline); border-radius:8px; padding:8px 10px; min-height:96px; resize:vertical}
+  .cmstat{font-size:14px; line-height:1.8}
+  .cmprev, .cmtable td, #cmWarn, #tab-crm .hint{overflow-wrap:anywhere}
+  #tab-crm .grid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+  #tab-crm select, #tab-crm input, #tab-crm textarea{max-width:100%}
+  .cpSegSel{max-width:100%}
+  @media (max-width:640px){ .cmtable thead{display:none} .cmtable tr{display:grid; grid-template-columns:1fr auto; gap:4px 10px; padding:8px 0; border-top:1px solid var(--hairline)} .cmtable td{border:0; padding:0} .cmtable td.act{grid-column:1/-1; text-align:left} }
   .insights{margin:0; padding-left:20px; line-height:1.8; font-size:15px}
   .insights li{margin:2px 0}
   .insights b{font-variant-numeric:tabular-nums}
@@ -303,6 +319,7 @@
     <button type="button" data-tab="members">人員名單</button>
     <button type="button" data-tab="richmenu">圖文選單</button>
     <button type="button" data-tab="oastats">LINE 數據</button>
+    <button type="button" data-tab="crm">名單與提醒</button>
   </nav>
 </header>
 
@@ -463,6 +480,74 @@
       <h2>好友組成</h2>
       <p class="hint">LINE 依好友資料推估的比例（不是精確人數），好友 20 人以上才會提供。</p>
       <div id="osDemo"></div>
+    </section>
+  </div>
+
+  <div id="tab-crm" hidden>
+    <section class="plans">
+      <h2>名單與提醒</h2>
+      <div class="rtools">
+        <select id="cmAcct" aria-label="選擇官方帳號"></select>
+        <select id="cmCamp" aria-label="選擇活動期間"></select>
+        <span class="spacer"></span>
+        <button class="btn plain" id="cmReload" type="button">重新整理</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">用抽獎紀錄和好友名單整理出顧客名單，可以做成「受眾」給官方帳號後台的分眾訊息使用，或直接發優惠券、到期提醒。發送會用掉每月的訊息則數，按下去前都會再問一次。</p>
+      <div id="cmWarn"></div>
+    </section>
+    <section>
+      <h2>顧客名單</h2>
+      <p class="hint" id="cmFolHint">「目前是好友」是和 LINE 好友名單比對後，現在還收得到訊息的人（已封鎖、刪除好友的不算）。</p>
+      <div id="cmSeg"><p class="hint">載入中…</p></div>
+    </section>
+    <section>
+      <h2>已建立的受眾</h2>
+      <p class="hint">用法：官方帳號後台 → 群發訊息 → 建立新訊息 →「篩選目標」選「受眾」，就能選這裡建立的名單。LINE 規定受眾裡收得到訊息的人要 <b>50 人以上</b>才能發送；人數不夠時改用下面的「優惠券 → 發給名單」或到期提醒。受眾最多保留 180 天。</p>
+      <div id="cmAud"><p class="hint">載入中…</p></div>
+    </section>
+    <section>
+      <h2>兌換到期提醒</h2>
+      <p class="hint">抽中還沒到店兌換、兌換碼快到期的客人，用 LINE 傳一則提醒。每位客人每張兌換碼只提醒一次；每人算 1 則訊息額度。</p>
+      <div class="grid" style="margin-top:10px">
+        <label class="check wide"><input type="checkbox" id="cmRemOn"><span>每天自動提醒<small>開啟後，每天在下面設定的時間自動發送；關閉時只能用「現在提醒」手動發。</small></span></label>
+        <label class="f">用哪個官方帳號發<select id="cmRemAcct"></select></label>
+        <label class="f">到期前幾天提醒<input type="number" id="cmRemDays" min="0" max="30"></label>
+        <label class="f">每天幾點發（台灣時間）<select id="cmRemHour"></select></label>
+        <label class="f wide">提醒內容（{prize}＝獎項名稱、{deadline}＝到期日）<textarea id="cmRemText" maxlength="500"></textarea></label>
+      </div>
+      <p class="hint" style="margin:10px 0 0">客人收到的樣子：</p>
+      <div class="cmprev" id="cmRemPrev"></div>
+      <div class="cmacts"><button class="btn secondary" id="cmRemSave" type="button">儲存提醒設定</button><span class="hint" id="cmRemState"></span></div>
+      <h3 style="margin:18px 0 6px;font-size:15px">這次會提醒的客人</h3>
+      <div id="cmRemList"><p class="hint">載入中…</p></div>
+      <div class="cmstat" id="cmRemStats"></div>
+    </section>
+    <section>
+      <h2>優惠券</h2>
+      <p class="hint">在這裡建立的是 LINE 官方帳號的優惠券（和後台「優惠券」同一種），建立後不會自動發出。「好友介紹限定」只能在後台建立，這裡只能建一般或抽獎型。建立後可以按「發給名單」用 LINE 傳給某份顧客名單。</p>
+      <details id="cmCpForm" style="margin-top:8px"><summary>建立新的優惠券</summary>
+        <div class="grid" style="margin-top:10px">
+          <label class="f wide">優惠券名稱（最多 60 字）<input id="cpTitle" maxlength="60" placeholder="例：回購 100 元折抵"></label>
+          <label class="f">優惠類型<select id="cpType">
+            <option value="discount">折扣／折抵</option><option value="free">免費</option><option value="gift">贈品</option><option value="cashBack">現金回饋</option><option value="others">其他</option></select></label>
+          <label class="f" id="cpPriceBox">折扣方式<select id="cpPriceType"><option value="fixed">折抵金額（元）</option><option value="percentage">打折（%）</option></select></label>
+          <label class="f" id="cpAmountBox"><span id="cpAmountLabel">折抵金額（元）</span><input type="number" id="cpAmount" min="1"></label>
+          <label class="f">開始日<input type="date" id="cpStart"></label>
+          <label class="f">結束日<input type="date" id="cpEnd"></label>
+          <label class="f">可以用幾次<select id="cpOnce"><option value="1">一次</option><option value="0">不限次數</option></select></label>
+          <label class="f">抽獎型：中獎機率 %（留空＝每個人都拿得到）<input type="number" id="cpLottery" min="1" max="99" placeholder="留空"></label>
+          <label class="f">公開範圍<select id="cpVis"><option value="UNLISTED">不公開（只有收到的人看得到）</option><option value="PUBLIC">公開（會出現在 LINE 的優惠券相關頁面）</option></select></label>
+          <label class="f wide">使用條件（選填，最多 100 字）<input id="cpCond" maxlength="100" placeholder="例：消費滿 1,000 元可使用，限本人"></label>
+          <label class="f wide">說明（選填）<textarea id="cpDesc" maxlength="1000"></textarea></label>
+        </div>
+        <div class="cmacts"><button class="btn secondary" id="cpCreate" type="button">建立優惠券</button><span class="hint" id="cpState"></span></div>
+      </details>
+      <div id="cmCp" style="margin-top:12px"><p class="hint">載入中…</p></div>
+    </section>
+    <section>
+      <h2>訊息成效（最近 30 天）</h2>
+      <p class="hint">從這裡發出的到期提醒、優惠券，LINE 會統計有幾個人打開、點連結。<b>人數未滿 20 人時 LINE 不提供數字</b>，所以人少時看下面「提醒後到店兌換」的比例比較準。</p>
+      <div id="cmMsg"><p class="hint">載入中…</p></div>
     </section>
   </div>
 
@@ -1994,8 +2079,248 @@ $("rmCleanup").onclick = async () => {
 };
 window.addEventListener("beforeunload", e => { if (rmDirty){ e.preventDefault(); e.returnValue = ""; } });
 
+/* ---------- 名單與提醒 ---------- */
+let cmLoaded = false, cmSegs = null, cmAccounts = [];
+const CM_HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
+const fmtYmd = t => t ? new Date(t).toLocaleDateString("zh-TW") : "—";
+const cmBtn = (text, cls, fn) => { const b = el("button", { class:"btn " + cls, type:"button", text }); b.onclick = () => fn(b); return b; };
+async function cmCall(method, path, body){
+  const r = await api(method, path, body).catch(() => ({ ok:false, errors:["連線失敗"] }));
+  if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); }
+  return r;
+}
+async function cmInit(){
+  cmLoaded = true;
+  const [a, s] = await Promise.all([cmCall("GET", "/oa?t=" + Date.now()), cmCall("GET", "/draws/summary?t=" + Date.now())]);
+  if (!a.ok){ $("cmSeg").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (a.errors || []).join("、") })); return; }
+  cmAccounts = a.accounts;
+  const opts = () => cmAccounts.map(x => el("option", { value:x.key, text:`${x.name}（${x.basicId}）${x.hasToken ? "" : "　— 尚未設定 token"}`, ...(x.hasToken ? {} : { disabled:"" }) }));
+  $("cmAcct").replaceChildren(...opts());
+  $("cmRemAcct").replaceChildren(...opts());
+  $("cmAcct").value = (cmAccounts.find(x => x.hasToken) || {}).key || "";
+  $("cmRemHour").replaceChildren(...CM_HOURS.map(h => el("option", { value:h, text:`${h}:00` })));
+  const camps = (s.ok && s.campaigns) || [];
+  const cur = s.ok ? s.campaign : "";
+  const list = camps.some(c => c.campaign === cur) || !cur ? camps : [{ campaign:cur, count:0 }, ...camps];
+  $("cmCamp").replaceChildren(...list.map(c => el("option", { value:c.campaign, text:campaignLabel(c.campaign) + (c.campaign === cur ? "（目前這一期）" : "") })));
+  if (!list.length) $("cmCamp").replaceChildren(el("option", { value:"", text:"還沒有活動" }));
+  $("cmCamp").value = cur;
+  $("cpStart").value = new Date().toLocaleDateString("sv"); $("cpEnd").value = new Date(Date.now() + 30 * 864e5).toLocaleDateString("sv");
+  cpTypeSync();
+  cmLoad(); cmRemLoad();
+}
+function cmLoad(fresh){
+  cmSegLoad(fresh); cmAudLoad(); cmCpLoad(); cmMsgLoad();
+}
+const cmAcctName = () => { const a = cmAccounts.find(x => x.key === $("cmAcct").value); return a ? a.name : ""; };
+
+async function cmSegLoad(fresh){
+  $("cmSeg").replaceChildren(el("p", { class:"hint", text:"載入中…" }));
+  const acct = $("cmAcct").value, camp = $("cmCamp").value;
+  const r = await cmCall("GET", `/crm/${acct}/segments?campaign=${encodeURIComponent(camp)}${fresh ? "&fresh=1" : ""}&t=${Date.now()}`);
+  if (!r.ok){ $("cmSeg").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+  cmSegs = r;
+  const warn = [];
+  if (r.self === false) warn.push(`<b>注意：抽獎頁的 LINE 登入和「${esc(cmAcctName())}」不在同一個 LINE 開發者 provider，兩邊的客人 ID 對不起來。</b>所以抽獎名單（抽中、抽過、兌換、打開抽獎頁）在這個帳號都是 0 個好友，做成受眾或發送都收不到。要讓這些名單能用在這個帳號，抽獎頁要改用和這個官方帳號同一個 provider 的 LINE 登入。「好友中從沒抽過獎的人」不受影響。`);
+  if (!r.followers.available) warn.push(`「${esc(cmAcctName())}」不是認證帳號（或暫時讀不到），LINE 不提供好友名單，所以看不到「目前是好友」，也沒有「好友中從沒抽過獎的人」。`);
+  $("cmWarn").innerHTML = warn.map(w => `<div class="cmwarn">${w}</div>`).join("");
+  $("cmFolHint").textContent = r.followers.available
+    ? `「目前是好友」是和 LINE 好友名單（${num(r.followers.count)} 人，${new Date(r.followers.at).toLocaleString("zh-TW", { hour12:false })} 讀取，每 6 小時更新）比對後，現在還收得到訊息的人。已封鎖、刪除好友的不算。`
+    : "這個帳號讀不到好友名單，人數是抽獎紀錄裡的人數（不一定都還是好友）。";
+  const rows = r.segments.map(sg => {
+    const reach = sg.followers ? sg.count : (r.followers.available ? sg.friends : sg.count);
+    const tr = el("tr", {},
+      el("td", {}, el("b", { text:sg.label }), sg.campaign ? el("span", { class:"hint", text:"　依上方選的那一期" }) : null),
+      el("td", { class:"n", "data-label":"人數", text: sg.count == null ? "—" : num(sg.count) }),
+      el("td", { class:"n", text: sg.followers ? (sg.count == null ? "—" : num(sg.count)) : (sg.friends == null ? "—" : num(sg.friends)) }),
+      el("td", { class:"act" }));
+    const act = tr.lastChild;
+    if (reach) act.append(cmBtn("建立受眾", "plain", b => cmAudCreate(sg, reach, b)));
+    else act.append(el("span", { class:"hint", text: reach === 0 ? "沒有收得到的人" : "" }));
+    return tr;
+  });
+  $("cmSeg").replaceChildren(el("table", { class:"cmtable" },
+    el("thead", {}, el("tr", {}, el("th", { text:"名單" }), el("th", { text:"人數", style:"text-align:right" }), el("th", { text:"目前是好友", style:"text-align:right" }), el("th"))),
+    el("tbody", {}, ...rows)));
+  // 優惠券「發給名單」要用
+  document.querySelectorAll(".cpSegSel").forEach(sel => cpSegOptions(sel));
+}
+
+async function cmAudCreate(sg, reach, b){
+  const small = reach < 50 ? `\n\n⚠ 只有 ${reach} 人，未滿 LINE 規定的 50 人，建好之後在後台用這個受眾也發不出去。還是要建立嗎？` : "";
+  if (!confirm(`用「${sg.label}」建立受眾（${num(reach)} 人）到「${cmAcctName()}」？\n建立不用錢，也不會發訊息；之後在官方帳號後台的分眾訊息可以選它。${small}`)) return;
+  b.disabled = true;
+  const r = await cmCall("POST", `/crm/${$("cmAcct").value}/audiences`, { kind:sg.kind, campaign:$("cmCamp").value });
+  b.disabled = false;
+  if (!r.ok){ alert("建立失敗：" + (r.errors || []).join("、")); return; }
+  alert(`已建立受眾（${num(r.count)} 人）。LINE 需要幾分鐘處理，狀態變成「可使用」後就能在後台選。`);
+  cmAudLoad();
+}
+const AUD_STATUS = { IN_PROGRESS:"處理中", READY:"可使用", FAILED:"失敗", EXPIRED:"已過期", INACTIVE:"已停用", ACTIVATING:"重新啟用中" };
+async function cmAudLoad(){
+  const r = await cmCall("GET", `/crm/${$("cmAcct").value}/audiences?t=${Date.now()}`);
+  if (!r.ok){ $("cmAud").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+  if (!r.audiences.length){ $("cmAud").replaceChildren(el("p", { class:"hint", text:"還沒有用這個網頁建立的受眾。" })); return; }
+  $("cmAud").replaceChildren(el("table", { class:"cmtable" },
+    el("thead", {}, el("tr", {}, el("th", { text:"受眾名稱" }), el("th", { text:"人數", style:"text-align:right" }), el("th", { text:"狀態" }), el("th"))),
+    el("tbody", {}, ...r.audiences.map(a => {
+      const tr = el("tr", {}, el("td", {}, a.description, el("span", { class:"hint", text:`　${fmtYmd(a.created)} 建立` })),
+        el("td", { class:"n", text:num(a.count) }), el("td", {}, el("span", { class:"pill " + (a.status === "READY" ? "unused" : a.status === "IN_PROGRESS" ? "used" : "expired"), text:AUD_STATUS[a.status] || a.status })), el("td", { class:"act" }));
+      tr.lastChild.append(cmBtn("刪除", "danger", async b => {
+        if (!confirm(`刪除受眾「${a.description}」？刪除後無法復原，用它排程中的訊息可能會發不出去。`)) return;
+        b.disabled = true; const d = await cmCall("DELETE", `/crm/${$("cmAcct").value}/audiences/${a.id}`);
+        if (!d.ok) { b.disabled = false; alert("刪除失敗：" + (d.errors || []).join("、")); return; }
+        cmAudLoad();
+      }));
+      return tr;
+    }))));
+}
+
+/* 到期提醒 */
+let cmRem = null;
+function cmRemPreview(){
+  const d = new Date(Date.now() + (+$("cmRemDays").value || 0) * 864e5);
+  const dl = `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`;
+  const first = cmRem && cmRem.candidates[0];
+  $("cmRemPrev").textContent = $("cmRemText").value.replaceAll("{prize}", first ? first.prize : "抵用券 300").replaceAll("{deadline}", dl);
+}
+async function cmRemLoad(){
+  const r = await cmCall("GET", "/crm/remind?t=" + Date.now());
+  if (!r.ok){ $("cmRemList").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+  cmRem = r;
+  const s = r.settings;
+  $("cmRemOn").checked = s.enabled; $("cmRemAcct").value = s.acct; $("cmRemDays").value = s.daysBefore; $("cmRemHour").value = s.hour; $("cmRemText").value = s.text;
+  $("cmRemState").textContent = s.updatedAt ? `上次儲存：${new Date(s.updatedAt).toLocaleString("zh-TW", { hour12:false })}` : "尚未儲存過（目前是預設值，自動提醒關閉）";
+  cmRemPreview();
+  if (!r.candidates.length) $("cmRemList").replaceChildren(el("p", { class:"hint", text:`目前沒有 ${s.daysBefore} 天內到期、還沒兌換、也還沒提醒過的兌換碼。` }));
+  else {
+    $("cmRemList").replaceChildren(
+      el("table", { class:"cmtable" }, el("thead", {}, el("tr", {}, el("th", { text:"客人" }), el("th", { text:"獎項" }), el("th", { text:"兌換碼" }), el("th", { text:"到期日" }))),
+        el("tbody", {}, ...r.candidates.map(c => el("tr", {}, el("td", { text:c.name || "（沒有名稱）" }), el("td", { text:`${c.emoji} ${c.prize}` }), el("td", { text:c.code }), el("td", { text:c.deadline.replace(/-/g, "/") }))))),
+      el("div", { class:"cmacts" }, cmBtn(`現在提醒這 ${r.candidates.length} 張`, "secondary", cmRemSend)));
+  }
+  const st = r.stats;
+  $("cmRemStats").innerHTML = st.reminded
+    ? `<p style="margin:14px 0 0">最近 120 天提醒過 <b>${num(st.reminded)}</b> 張兌換碼，其中 <b>${num(st.redeemedAfter)}</b> 張在提醒後到店兌換（${pct(st.redeemedAfter, st.reminded)}）；還在等 ${num(st.waiting)} 張、提醒後仍過期 ${num(st.expired)} 張。${st.last ? `上次提醒：${new Date(st.last).toLocaleString("zh-TW", { hour12:false })}` : ""}</p>`
+    : `<p class="hint" style="margin:14px 0 0">還沒有發過提醒；發過之後這裡會顯示「提醒後有幾張到店兌換」。</p>`;
+}
+async function cmRemSave(){
+  const body = { enabled:$("cmRemOn").checked, acct:$("cmRemAcct").value, daysBefore:+$("cmRemDays").value, hour:+$("cmRemHour").value, text:$("cmRemText").value };
+  if (body.enabled && !(cmRem && cmRem.settings.enabled) && !confirm(`開啟每天自動提醒？\n每天 ${body.hour}:00 會用「${$("cmRemAcct").selectedOptions[0].textContent}」自動傳 LINE 給兌換碼 ${body.daysBefore} 天內到期、還沒兌換的客人，每人算 1 則訊息額度。`)){ return; }
+  $("cmRemState").textContent = "儲存中…";
+  const r = await cmCall("PUT", "/crm/remind", body);
+  if (!r.ok){ $("cmRemState").textContent = "儲存失敗：" + (r.errors || []).join("、"); return; }
+  $("cmRemState").textContent = "已儲存 ✓";
+  cmRemLoad();
+}
+async function cmRemSend(b){
+  const c = cmRem.candidates;
+  if (!confirm(`現在用「${$("cmRemAcct").selectedOptions[0].textContent}」傳到期提醒給 ${c.length} 張兌換碼的客人？\n每人算 1 則訊息額度，送出後無法收回。\n\n內容：\n${$("cmRemPrev").textContent}`)) return;
+  b.disabled = true;
+  const r = await cmCall("POST", "/crm/remind/send", { codes:c.map(x => x.code) });
+  b.disabled = false;
+  if (!r.ok){ alert("發送失敗：" + (r.errors || []).join("、")); return; }
+  alert(`已送出 ${r.sent} 則提醒` + (r.errors && r.errors.length ? `\n部分失敗：${r.errors.join("、")}` : ""));
+  cmRemLoad();
+}
+
+/* 優惠券 */
+function cpTypeSync(){
+  const t = $("cpType").value, priced = t === "discount" || t === "cashBack";
+  $("cpPriceBox").hidden = !priced; $("cpAmountBox").hidden = !priced;
+  $("cpAmountLabel").textContent = $("cpPriceType").value === "percentage" ? "打幾 % 的折扣（例：20＝折 20%）" : "折抵金額（元）";
+}
+const CP_STATUS = { RUNNING:"進行中", DRAFT:"草稿", CLOSED:"已停止" };
+function cpReward(c){
+  if (!c.reward) return "";
+  const p = c.reward.price;
+  if (p && p.type === "fixed") return `${c.reward.label} ${num(p.fixedAmount)} 元`;
+  if (p && p.type === "percentage") return `${c.reward.label} ${p.percentage}%`;
+  return c.reward.label;
+}
+function cpSegOptions(sel){
+  const v = sel.value;
+  sel.replaceChildren(el("option", { value:"", text:"選擇名單…" }), ...((cmSegs && cmSegs.segments) || []).map(sg => {
+    const reach = sg.followers ? sg.count : (cmSegs.followers.available ? sg.friends : sg.count);
+    return el("option", { value:sg.kind, text:`${sg.label}（${reach == null ? "—" : num(reach)} 人）`, ...(reach ? {} : { disabled:"" }) });
+  }));
+  sel.value = v;
+}
+async function cmCpLoad(){
+  const r = await cmCall("GET", `/crm/${$("cmAcct").value}/coupons?t=${Date.now()}`);
+  if (!r.ok){ $("cmCp").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+  if (!r.coupons.length){ $("cmCp").replaceChildren(el("p", { class:"hint", text:"這個帳號還沒有用 API 建立的優惠券（後台建立的不會出現在這裡）。" })); return; }
+  $("cmCp").replaceChildren(el("table", { class:"cmtable" },
+    el("thead", {}, el("tr", {}, el("th", { text:"優惠券" }), el("th", { text:"期間" }), el("th", { text:"狀態" }), el("th"))),
+    el("tbody", {}, ...r.coupons.map(c => {
+      const tr = el("tr", {},
+        el("td", {}, el("b", { text:c.title }), el("span", { class:"hint", text:`　${cpReward(c)}${c.lottery ? `・抽獎 ${c.lottery}%` : ""}・${c.once ? "限用一次" : "不限次數"}${c.usageCondition ? "・" + c.usageCondition : ""}` })),
+        el("td", { text:`${fmtYmd(c.start)} ～ ${fmtYmd(c.end)}` }),
+        el("td", {}, el("span", { class:"pill " + (c.status === "RUNNING" ? "unused" : c.status === "CLOSED" ? "used" : "expired"), text:CP_STATUS[c.status] || c.status })),
+        el("td", { class:"act" }));
+      if (c.status === "RUNNING"){
+        const sel = el("select", { class:"cpSegSel", "aria-label":"選擇名單" }); cpSegOptions(sel);
+        tr.lastChild.append(sel, " ", cmBtn("發給名單", "secondary", b => cmCpSend(c, sel, b)), " ", cmBtn("停止", "danger", b => cmCpClose(c, b)));
+      }
+      return tr;
+    }))));
+}
+async function cmCpCreate(){
+  const t = $("cpType").value, priced = t === "discount" || t === "cashBack";
+  const body = { title:$("cpTitle").value, description:$("cpDesc").value, rewardType:t, priceType:priced ? $("cpPriceType").value : undefined, amount:priced ? $("cpAmount").value : undefined,
+    start:$("cpStart").value, end:$("cpEnd").value, once:$("cpOnce").value === "1", lottery:$("cpLottery").value || 0, visibility:$("cpVis").value, usageCondition:$("cpCond").value };
+  if (!confirm(`在「${cmAcctName()}」建立優惠券「${body.title}」？\n建立後不會自動發出；之後可以按「發給名單」傳給客人，或停止它（停止後不能恢復）。`)) return;
+  $("cpState").textContent = "建立中…";
+  const r = await cmCall("POST", `/crm/${$("cmAcct").value}/coupons`, body);
+  if (!r.ok){ $("cpState").textContent = "建立失敗：" + (r.errors || []).join("、"); return; }
+  $("cpState").textContent = "已建立 ✓"; $("cpTitle").value = ""; $("cpDesc").value = "";
+  cmCpLoad();
+}
+async function cmCpSend(c, sel, b){
+  if (!sel.value){ alert("請先選擇要發給哪份名單"); sel.focus(); return; }
+  b.disabled = true;
+  const dry = await cmCall("POST", `/crm/${$("cmAcct").value}/coupons/${c.id}/send`, { kind:sel.value, campaign:$("cmCamp").value, dry:true });
+  b.disabled = false;
+  if (!dry.ok){ alert("讀取名單失敗：" + (dry.errors || []).join("、")); return; }
+  if (!dry.count){ alert(`「${dry.label}」目前沒有收得到的人。`); return; }
+  const q = dry.quotaLeft == null ? "" : `\n本月剩餘額度：${num(dry.quotaLeft)} 則${dry.quotaLeft < dry.count ? "（不夠，會停止發送）" : ""}`;
+  if (!confirm(`把優惠券「${c.title}」用「${cmAcctName()}」傳給「${dry.label}」共 ${num(dry.count)} 人？\n會用掉 ${num(dry.count)} 則訊息額度，送出後無法收回。${q}`)) return;
+  b.disabled = true;
+  const r = await cmCall("POST", `/crm/${$("cmAcct").value}/coupons/${c.id}/send`, { kind:sel.value, campaign:$("cmCamp").value });
+  b.disabled = false;
+  if (!r.ok){ alert("發送失敗：" + (r.errors || []).join("、")); return; }
+  alert(`已送出給 ${num(r.sent)} 人`);
+}
+async function cmCpClose(c, b){
+  if (!confirm(`停止優惠券「${c.title}」？\n停止後，已經領到的客人也不能再使用，而且無法恢復。`)) return;
+  b.disabled = true;
+  const r = await cmCall("POST", `/crm/${$("cmAcct").value}/coupons/${c.id}/close`);
+  if (!r.ok){ b.disabled = false; alert("停止失敗：" + (r.errors || []).join("、")); return; }
+  cmCpLoad();
+}
+
+/* 訊息成效 */
+async function cmMsgLoad(){
+  const r = await cmCall("GET", `/crm/${$("cmAcct").value}/msgstats?t=${Date.now()}`);
+  if (!r.ok){ $("cmMsg").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+  const v = x => x == null ? "未滿 20 人" : num(x) + " 人";
+  const row = (name, d) => d.error ? el("tr", {}, el("td", { text:name }), el("td", { colspan:"3", text:"讀取失敗：" + d.error }))
+    : el("tr", {}, el("td", { text:name }), el("td", { class:"n", text:d.messages ? num(d.messages) + " 則" : "沒有發過" }), el("td", { class:"n", text:d.messages ? v(d.impression) : "—" }), el("td", { class:"n", text:d.messages ? v(d.click) : "—" }));
+  $("cmMsg").replaceChildren(el("table", { class:"cmtable" },
+    el("thead", {}, el("tr", {}, el("th", { text:"類型" }), el("th", { text:"訊息", style:"text-align:right" }), el("th", { text:"打開的人", style:"text-align:right" }), el("th", { text:"點連結的人", style:"text-align:right" }))),
+    el("tbody", {}, row("到期提醒", r.remind), row("優惠券", r.coupon))));
+}
+
+$("cmAcct").onchange = () => cmLoad();
+$("cmCamp").onchange = () => cmSegLoad();
+$("cmReload").onclick = () => { cmLoad(true); cmRemLoad(); };
+$("cmRemText").oninput = cmRemPreview; $("cmRemDays").oninput = cmRemPreview;
+$("cmRemSave").onclick = cmRemSave;
+$("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
+$("cpCreate").onclick = cmCpCreate;
+
 /* ---------- 分頁 ---------- */
-const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"LINE 官方帳號的圖文選單：按鈕連結、平常選單、節慶排程與自動切換。", oastats:"LINE 官方帳號的好友數、封鎖、訊息發送量與好友組成。" };
+const HINTS = { settings:"改完按「儲存」就會生效，客人約 1 分鐘內就會看到新設定。", redeem:"門市核對客人抽到的兌換碼。", records:"每位客人的抽獎紀錄與活動成效。", members:"管理誰可以進這個管理頁：管理員可改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"LINE 官方帳號的圖文選單：按鈕連結、平常選單、節慶排程與自動切換。", oastats:"LINE 官方帳號的好友數、封鎖、訊息發送量與好友組成。", crm:"顧客名單、受眾、兌換到期提醒、優惠券與訊息成效。" };
 function showTab(name){
   if (!HINTS[name]) name = "redeem";
   if (name !== "redeem" && !(me && me.isAdmin)) name = "redeem";
@@ -2007,6 +2332,7 @@ function showTab(name){
   if (name === "members" && !membersLoaded) loadMembers();
   if (name === "richmenu" && !rmLoaded) rmLoad();
   if (name === "oastats" && !osLoaded) osInit();
+  if (name === "crm" && !cmLoaded) cmInit();
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);

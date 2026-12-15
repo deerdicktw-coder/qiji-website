@@ -1177,7 +1177,7 @@ $("activateBtn").addEventListener("click", async () => {
 });
 
 /* ---------- 抽獎紀錄與成效 ---------- */
-let campaignTotal = 0, recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
+let campaignTotal = 0, campaignVisits = 0, recordsLoaded = false, curCampaign = "", listOffset = 0, listQTimer = 0;
 const PAGE = 100;
 const STATUS_PILL = { unused:"未使用", used:"已兌換", expired:"已過期" };
 const pct = (a, b) => b ? (a / b * 100).toFixed(1) + "%" : "—";
@@ -1208,6 +1208,7 @@ async function loadRecords(campaign){
   if (!r.ok){ $("tiles").replaceChildren(el("div", { class:"empty", text:(r.errors || ["讀取失敗"]).join("、") })); return; }
   curCampaign = r.campaign;
   campaignTotal = r.total;
+  campaignVisits = (r.visitors || 0) + (r.offVisitors || 0);
 
   // 活動期間選單（目前這期一定列在裡面）
   const list = r.campaigns.some(c => c.campaign === r.campaign) ? r.campaigns : [{ campaign:r.campaign, count:0 }, ...r.campaigns];
@@ -1329,8 +1330,11 @@ function delBtn(x){
 
 async function clearAll(){
   const label = campaignLabel(curCampaign);
-  if (!campaignTotal){ alert("這期沒有紀錄可以刪除。"); return; }
-  const typed = prompt(`即將刪除「${label}」這期的全部 ${campaignTotal} 筆抽獎紀錄，所有兌換碼都會失效，客人可以重新抽獎。\n刪除後無法復原，建議先按「匯出 Excel」備份。\n\n確定要刪除的話，請輸入「刪除」兩個字：`);
+  if (!campaignTotal && !campaignVisits){ alert("這期沒有紀錄可以刪除。"); return; }
+  const what = campaignTotal
+    ? `這期的全部 ${campaignTotal} 筆抽獎紀錄（含 ${campaignVisits} 筆「打開抽獎頁」紀錄），所有兌換碼都會失效，客人可以重新抽獎`
+    : `這期的 ${campaignVisits} 筆「打開抽獎頁」紀錄（目前沒有抽獎紀錄）`;
+  const typed = prompt(`即將刪除「${label}」${what}。\n刪除後無法復原，建議先按「匯出 Excel」備份。\n\n確定要刪除的話，請輸入「刪除」兩個字：`);
   if (typed === null) return;
   if (typed.trim() !== "刪除"){ alert("輸入的不是「刪除」，沒有刪除任何資料。"); return; }
   $("clearBtn").disabled = true;
@@ -1338,7 +1342,7 @@ async function clearAll(){
     const r = await api("POST", "/draws/clear", { campaign:curCampaign, confirm:curCampaign });
     if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
     if (!r.ok){ alert((r.errors || ["刪除失敗"]).join("\n")); return; }
-    alert(`已刪除 ${r.deleted} 筆紀錄。`);
+    alert(`已刪除 ${r.deleted} 筆抽獎紀錄` + (r.visits != null ? `、${r.visits} 筆打開抽獎頁紀錄。` : "。"));
     await loadRecords(curCampaign);
   }finally{ $("clearBtn").disabled = false; }
 }

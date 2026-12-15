@@ -1510,6 +1510,7 @@ function osClicksRender(ck){
 function osFunnelRender(fu){
   const box = $("osFunnel");
   if (!fu || !fu.ok){ box.replaceChildren(el("div", { class:"empty", text:"讀不到抽獎資料" })); return; }
+  if (!fu.visitors && !fu.people){ box.replaceChildren(el("div", { class:"empty", text:"這一期還沒有人打開抽獎頁或抽獎。" + (fu.offVisitors ? `（沒有活動時有 ${num(fu.offVisitors)} 人點了「優惠券」）` : "") })); return; }
   const steps = [["打開抽獎頁（活動中）", fu.visitors ?? 0], ["抽獎人數", fu.people], ["已到店兌換", fu.redeemed]];
   const top = Math.max(1, ...steps.map(s => s[1]));
   box.replaceChildren(...[
@@ -1533,7 +1534,7 @@ function osInsightsRender(r, ck, fu){
     if (rows.length > 1){
       const adds = sr.reduce((t, d) => t + d.add, 0), blks = sr.reduce((t, d) => t + d.blk, 0);
       add(`${rows.length - 1} 天內新增好友 `, B(num(adds)), "、新增封鎖 ", B(num(blks)), "，有效好友淨增 ", B(((adds - blks) >= 0 ? "+" : "") + num(adds - blks)),
-        adds ? `；每 10 個新好友約有 ${(blks / adds * 10).toFixed(1)} 個新封鎖。` : "。");
+        blks > adds ? "；新封鎖比新好友還多，好友實際上在變少，要先找出封鎖的原因。" : adds ? `；每 10 個新好友約有 ${(blks / adds * 10).toFixed(1)} 個新封鎖。` : "。");
       const peakAdd = sr.reduce((m, d) => d.add > (m?.add ?? 0) ? d : m, null);
       if (peakAdd && peakAdd.add > 1) add("加好友最多的一天是 ", B(mmdd(peakAdd.date)), `（${num(peakAdd.add)} 人）` + (peakAdd.paid ? "，當天有群發。" : "，可以對照當天有沒有辦活動或發文。"));
       const peakBlk = sr.reduce((m, d) => d.blk > (m?.blk ?? 0) ? d : m, null);
@@ -1547,8 +1548,10 @@ function osInsightsRender(r, ck, fu){
   if (im.rows.length && im.base != null){
     const avg = im.rows.reduce((t, x) => t + x.blk / x.days, 0) / im.rows.length;
     const ratio = im.base > 0 ? avg / im.base : null;
+    const blkSum = im.rows.reduce((t, x) => t + x.blk, 0), few = im.rows.length < 3 || blkSum < 5;
     add(`期間群發 ${im.rows.length} 天，群發後每天平均 `, B(avg.toFixed(2)), " 個新封鎖，平常每天 ", B(im.base.toFixed(2)), " 個" +
-      (ratio == null ? "。" : ratio >= 1.5 ? `，約 ${ratio.toFixed(1)} 倍：群發會帶來明顯的封鎖，建議拉長間隔、內容更精準（例如分眾）。` : ratio > 1.1 ? `，略高（${ratio.toFixed(1)} 倍），可以接受。` : "，沒有明顯增加。"));
+      (ratio == null ? "。" : ratio >= 1.5 ? `，約 ${ratio.toFixed(1)} 倍` + (few ? `。不過只有 ${im.rows.length} 次群發、${blkSum} 個封鎖，樣本太少，先當參考；之後多發幾次再看是不是每次都這樣。` : "：群發會帶來明顯的封鎖，建議拉長間隔、內容更精準（例如分眾）。")
+        : ratio > 1.1 ? `，略高（${ratio.toFixed(1)} 倍），可以接受。` : "，沒有明顯增加。"));
   } else if (!im.rows.length && last) add("這段期間沒有群發，封鎖都是平常自然發生的。");
   const q = r.quota;
   if (q && q.type === "limited" && q.limit){
@@ -1558,10 +1561,10 @@ function osInsightsRender(r, ck, fu){
   }
   if (ck && ck.ok){
     const total = ck.bySlot.reduce((t, x) => t + x.n, 0);
-    if (total){
+    if (total >= 20){
       const top = ck.bySlot.slice(0, 3).map(x => `${x.label}（${pct(x.n, total)}）`).join("、");
       add("圖文選單最常被點：", B(top), "。很少被點的格子可以考慮換成更想推的內容。");
-    } else add("圖文選單還沒有點擊紀錄（剛開始追蹤，或後台的選單還沒換成追蹤連結）。");
+    } else add(`圖文選單點擊還太少（${num(total)} 次），累積到 20 次以上才排名。選單若是在官方帳號後台設定的，要先把各格連結換成下方的追蹤連結才會開始計算。`);
   }
   if (fu && fu.ok && (fu.visitors || fu.people)){
     add("抽獎：", B(num(fu.visitors || 0)), " 人打開 → ", B(num(fu.people)), " 人抽獎 → ", B(num(fu.redeemed)), ` 人到店兌換（兌換率 ${pct(fu.redeemed, fu.total)}）。` +

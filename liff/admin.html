@@ -2121,7 +2121,7 @@ async function cmSegLoad(fresh){
   if (!r.ok){ $("cmSeg").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
   cmSegs = r;
   const warn = [];
-  if (r.self === false) warn.push(`<b>注意：抽獎頁的 LINE 登入和「${esc(cmAcctName())}」不在同一個 LINE 開發者 provider，兩邊的客人 ID 對不起來。</b>所以抽獎名單（抽中、抽過、兌換、打開抽獎頁）在這個帳號都是 0 個好友，做成受眾或發送都收不到。要讓這些名單能用在這個帳號，抽獎頁要改用和這個官方帳號同一個 provider 的 LINE 登入。「好友中從沒抽過獎的人」不受影響。`);
+  if (r.mismatch) warn.push(`<b>注意：抽過獎的人在「${esc(cmAcctName())}」一個都對不上好友名單。</b>抽獎頁的 LINE 登入和這個官方帳號可能不在同一個 LINE 開發者 provider（客人 ID 不同），抽獎名單做成受眾或發送都會收不到。正式帳號已在 2026/12/15 換成同一個 provider；小號是另一個 provider，本來就對不上。`);
   if (!r.followers.available) warn.push(`「${esc(cmAcctName())}」不是認證帳號（或暫時讀不到），LINE 不提供好友名單，所以看不到「目前是好友」，也沒有「好友中從沒抽過獎的人」。`);
   $("cmWarn").innerHTML = warn.map(w => `<div class="cmwarn">${w}</div>`).join("");
   $("cmFolHint").textContent = r.followers.available

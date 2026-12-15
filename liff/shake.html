@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <script>if (window.top !== window.self){ try{ window.top.location = window.location.href; }catch(e){} }</script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="qrcode.js"></script>
 <style>
   :root{
     --canvas:#fbf3f2; --paper:#fffdfb; --ink:#262226; --muted:#6f6668;
@@ -68,6 +69,12 @@
   .result a.btn.refer[hidden]{display:none}
   .result .deadline{font-size:13px; color:var(--rose-deep); margin:-10px 0 20px}
   .result .deadline:empty{display:none}
+  .result .qr{margin:-6px auto 18px}
+  .result .qr[hidden]{display:none}
+  .result .qr svg{display:block; margin:0 auto; width:184px; height:184px; background:#fff; border-radius:12px; padding:8px; box-shadow:0 0 0 1px var(--blue-soft)}
+  .result .qr small{display:block; font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5}
+  .result .used{font-size:13px; color:var(--muted); margin:-10px 0 20px}
+  .result .used:empty{display:none}
   .btn:disabled{opacity:.5; cursor:default}
 
   .toast{position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px);
@@ -163,6 +170,8 @@
       <p id="rDesc"></p>
       <div class="code" id="rCode"></div>
       <div class="deadline" id="rDeadline"></div>
+      <div class="used" id="rUsed"></div>
+      <div class="qr" id="rQr" hidden><div id="rQrImg"></div><small>到店時把這個 QR code 給店員掃描兌換</small></div>
       <button class="btn" id="sendBtn">傳到聊天室並領取</button>
       <button class="share" id="shareBtn" type="button" hidden>📣 分享給好友一起抽</button>
       <a class="friend" data-friend href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.3 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6C21.4 14.2 22 12.7 22 11c0-4.4-4.5-8-10-8Z"/></svg>加入好友，預約更方便</a>
@@ -459,10 +468,28 @@ function showResult(record, celebrate){
   $("rDesc").textContent = prize.desc || "";
   $("rCode").textContent = code;
   $("rDeadline").textContent = deadline ? `使用期限：${fmtDate(deadline)} 前` : "";
+  showQr(record);
   $("sendBtn").hidden = !(liffReady && liff.isInClient());
   $("shareBtn").hidden = !canShare();
   $("result").classList.add("on");
   if (celebrate) confetti();
+}
+
+// 店員用 LINE 掃描器掃這個 QR code，會打開管理頁並查好這組兌換碼（只有人員名單上的人能兌換）
+const ADMIN_LIFF = "2013139763-xnDnBDUN";
+const twToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+function showQr({ code, deadline, redeemedAt }){
+  const expired = deadline && deadline < twToday();
+  $("rUsed").textContent = redeemedAt ? `已於 ${fmtDate(new Date(Date.parse(redeemedAt) + 8 * 3600e3).toISOString().slice(0, 10))} 兌換使用` : expired ? "這組兌換碼已過期" : "";
+  const show = !!code && !redeemedAt && !expired && typeof qrcode === "function";
+  $("rQr").hidden = !show;
+  if (!show) return;
+  try{
+    const qr = qrcode(0, "M");
+    qr.addData(`https://liff.line.me/${ADMIN_LIFF}?code=${encodeURIComponent(code)}`);
+    qr.make();
+    $("rQrImg").innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  }catch{ $("rQr").hidden = true; }
 }
 
 function confetti(){

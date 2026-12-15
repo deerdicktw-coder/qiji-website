@@ -1057,6 +1057,17 @@ function showRedeem(r){
   $("undoBtn").hidden = !(r.status === "used" && me && me.isAdmin);
 }
 
+// 掃客人抽獎頁上的 QR code 打開時（網址帶 ?code=），直接查好這組兌換碼
+function openScanned(){
+  const q = new URLSearchParams(location.search), code = q.get("code");
+  if (!code) return;
+  q.delete("code");
+  history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + "#redeem");
+  showTab("redeem");
+  $("codeInput").value = code;
+  lookup();
+}
+
 async function lookup(){
   const code = $("codeInput").value.trim();
   if (!code){ $("codeInput").focus(); return; }
@@ -2492,7 +2503,7 @@ async function boot(){
   $("who").innerHTML = ` · 目前登入：${esc(me.name || me.userId)}` + (me.isOwner ? "" : me.isAdmin ? "（管理員）" : "（門市人員）") + (DEV ? "（本機測試）" : ` <a id="logout">登出</a>`);
   if (!DEV) $("logout").onclick = () => { liff.logout(); location.reload(); };
 
-  if (!me.isAdmin){ showTab("redeem"); return; }   // 門市人員只能核對兌換碼
+  if (!me.isAdmin){ showTab("redeem"); openScanned(); return; }   // 門市人員只能核對兌換碼
   $("tabs").hidden = false;
 
   try{
@@ -2522,6 +2533,7 @@ async function boot(){
   }
 
   showTab(location.hash.slice(1) || "settings");
+  openScanned();
 }
 boot();
 </script>

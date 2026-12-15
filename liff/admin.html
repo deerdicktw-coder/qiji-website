@@ -206,6 +206,12 @@
   /* ---------- LINE 數據 ---------- */
   .tile .v small{font-size:15px; color:var(--muted); font-weight:400}
   .tile .s.up{color:var(--ok)} .tile .s.down{color:var(--danger)}
+  .insights{margin:0; padding-left:20px; line-height:1.8; font-size:15px}
+  .insights li{margin:2px 0}
+  .insights b{font-variant-numeric:tabular-nums}
+  .funnel .hbar span:first-child{min-width:130px}
+  .linkrow{display:flex; gap:8px; align-items:center; margin:6px 0; font-size:13px; flex-wrap:wrap}
+  .linkrow code{background:var(--blue-soft,#eef4f6); padding:3px 6px; border-radius:6px; word-break:break-all}
   .dgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:18px 28px}
   .dgrid h3{font-size:14px; margin:0 0 8px; color:var(--muted); font-weight:500}
   .hbar{display:grid; grid-template-columns:84px 1fr 48px; gap:8px; align-items:center; font-size:13px; margin:5px 0}
@@ -412,6 +418,11 @@
     </section>
     <div class="tiles" id="osTiles"></div>
     <section>
+      <h2>重點摘要</h2>
+      <p class="hint">依這個期間的資料自動整理。LINE 的「好友人數」包含已封鎖的人，所以「有效好友」＝好友人數－封鎖人數，才是真的收得到訊息的人。</p>
+      <ul class="insights" id="osInsights"><li>載入中…</li></ul>
+    </section>
+    <section>
       <h2>每天新增好友</h2>
       <p class="hint">以「好友人數」每天的增加量計算。滑鼠移到長條上可看當天數字。</p>
       <div id="osDaily"></div>
@@ -420,6 +431,25 @@
       <h2>每天新增封鎖</h2>
       <p class="hint">封鎖人數每天的淨增加；有人解除封鎖時會抵銷，所以可能是 0。</p>
       <div id="osBlocks"></div>
+    </section>
+    <section>
+      <h2>群發之後的封鎖</h2>
+      <p class="hint">有群發（群發、分眾、API 群發／分眾）的日子，看當天起 3 天內多了幾個封鎖，和沒有群發時的 3 天比較。API 推播多半是預約提醒這類一對一通知，不算群發。數字小、天數少時只能當參考。</p>
+      <div id="osImpact"></div>
+    </section>
+    <section>
+      <h2>圖文選單點擊</h2>
+      <p class="hint">選單連結先經過我們的追蹤網址記一筆再打開（客人不會感覺到差別），點官網的連結會自動加上 UTM，GA4 的「流量開發」裡來源會顯示 <b>line / richmenu</b>。LINE 自己的連結（抽獎頁、優惠券、加好友）不經過追蹤；抽獎頁的人數看下面的「抽獎漏斗」。</p>
+      <div id="osClicks"></div>
+      <details style="margin-top:10px"><summary>追蹤連結（官方帳號後台設定的選單要貼這些）</summary>
+        <p class="hint" style="margin:8px 0">這個網頁套用的選單會自動用追蹤連結。選單若是在 LINE 官方帳號後台設定的，請把後台每一格的「連結」換成下面對應的網址；目的地照這個網頁「圖文選單」分頁裡的設定，之後改目的地只要在這裡改，不用再動後台。</p>
+        <div id="osLinks"></div>
+      </details>
+    </section>
+    <section>
+      <h2>抽獎漏斗（目前這一期）</h2>
+      <p class="hint">打開抽獎頁 → 抽獎 → 到店兌換。打開人數從 2026/12/15 起才開始記錄，之前的期數會偏少。</p>
+      <div id="osFunnel" class="funnel"></div>
     </section>
     <section>
       <h2>訊息發送量</h2>
@@ -1108,6 +1138,7 @@ function renderTiles(r){
   const tile = (k, v, sub) => el("div", { class:"tile" }, el("div", { class:"k", text:k }), el("div", { class:"v", text:v }), sub ? el("div", { class:"s", text:sub }) : null);
   $("tiles").replaceChildren(
     tile("參加人數", num(r.people), r.total !== r.people ? `共抽 ${num(r.total)} 次` : "每人限抽一次"),
+    tile("打開抽獎頁", num(r.visitors || 0), (r.visitors ? `其中 ${pct(r.people, r.visitors)} 有抽` : "12/15 起開始記錄") + (r.offVisitors ? `・沒活動時另有 ${num(r.offVisitors)} 人` : "")),
     tile("今日參加", num(r.todayCount), r.today.replace(/-/g, "/")),
     tile("已兌換", num(r.redeemed), "兌換率 " + pct(r.redeemed, r.total)),
     tile("尚未兌換", num(r.total - r.redeemed - r.expired), r.expired ? `另有 ${num(r.expired)} 張已過期` : "沒有過期的"),
@@ -1320,7 +1351,7 @@ $("mAddBtn").addEventListener("click", addMember);
 $("mId").addEventListener("keydown", e => { if (e.key === "Enter") addMember(); });
 
 /* ---------- LINE 數據 ---------- */
-let osLoaded = false, osAccounts = [], osRetry = 0, osPending = Infinity, osSeq = 0;
+let osLoaded = false, osAccounts = [], osRetry = 0, osPending = Infinity, osSeq = 0, osExtra = {};
 const OS_MSG = [
   ["broadcast", "群發訊息", true], ["targeting", "分眾訊息", true],
   ["apiBroadcast", "API 群發", true], ["apiPush", "API 推播", true], ["apiMulticast", "API 多人推播", true], ["apiNarrowcast", "API 分眾", true],
@@ -1346,11 +1377,19 @@ async function osInit(){
 // auto＝自動補抓的那幾次：畫面上的資料先留著，不再整個換成「載入中」
 async function osLoad(auto){
   const acct = $("osAcct").value, days = $("osDays").value, seq = ++osSeq;
-  if (!auto){ osRetry = 0; osPending = Infinity; ["osDaily","osBlocks","osMsg","osDemo"].forEach(id => $(id).replaceChildren(el("p", { class:"hint", text:"載入中…" }))); }
-  const r = await api("GET", `/oa/${acct}/stats?days=${days}&t=${Date.now()}`).catch(() => null);
+  if (!auto){ osRetry = 0; osPending = Infinity; ["osDaily","osBlocks","osMsg","osDemo","osImpact","osClicks","osFunnel"].forEach(id => $(id).replaceChildren(el("p", { class:"hint", text:"載入中…" }))); }
+  const [r, ck, fu] = await Promise.all([
+    api("GET", `/oa/${acct}/stats?days=${days}&t=${Date.now()}`).catch(() => null),
+    auto ? osExtra.ck : api("GET", `/oa/${acct}/clicks?days=${days}&t=${Date.now()}`).catch(() => null),
+    auto ? osExtra.fu : api("GET", `/draws/summary?t=${Date.now()}`).catch(() => null),
+  ]);
   if (seq !== osSeq) return;                                   // 期間或帳號已經換了，這次結果不用
-  if (!r || !r.ok){ if (!auto) $("osTiles").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  osExtra = { ck, fu };
+  osClicksRender(ck); osFunnelRender(fu);
+  if (!r || !r.ok){ if (!auto){ const msg = "讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、"); $("osTiles").replaceChildren(el("div", { class:"empty", text:msg })); $("osInsights").replaceChildren(el("li", { text:msg })); ["osDaily","osBlocks","osMsg","osDemo","osImpact"].forEach(id => $(id).replaceChildren()); } return; }
   osRender(r);
+  osImpactRender(r);
+  osInsightsRender(r, ck, fu);
   const base = "LINE 的統計每天結算一次，要到隔天才看得到，所以最新只到昨天。名稱和官方帳號後台的「分析」一樣。";
   // 較早的日子要分幾次向 LINE 補抓；只有真的有進度才再抓，最多 6 次
   if (r.pending > 1 && !r.rateLimited && r.pending < osPending && osRetry < 6){
@@ -1372,6 +1411,8 @@ function osRender(r){
   const tiles = [];
   if (last){
     tiles.push(tile("好友人數", num(last.followers), span ? `${span} ${delta(first.followers, last.followers)}` : "", last.followers >= first.followers ? "up" : "down"));
+    const eff = last.followers - last.blocks, effFirst = first.followers - first.blocks;
+    tiles.push(tile("有效好友", num(eff), span ? `${span}淨增 ${delta(effFirst, eff)}（好友－封鎖）` : "好友人數－封鎖人數", eff >= effFirst ? "up" : "down"));
     tiles.push(tile("目標好友人數", last.targetedReaches == null ? "—" : num(last.targetedReaches), "收得到分眾訊息的好友（LINE 估算）"));
     tiles.push(tile("封鎖人數", num(last.blocks), `封鎖率 ${pct(last.blocks, last.followers)}${span ? `・${span} ${delta(first.blocks, last.blocks)}` : ""}`, last.blocks > first.blocks ? "down" : ""));
   } else tiles.push(tile("好友人數", "—", "LINE 還沒有提供這段期間的資料"));
@@ -1407,6 +1448,128 @@ function osRender(r){
     group("性別", dm.genders, "gender", lab), group("年齡", dm.ages, "age", osAge),
     group("地區（前 6 名）", dm.areas, "area", lab, 6), group("加入多久", dm.subscriptionPeriods, "subscriptionPeriod", lab), group("手機系統", dm.appTypes, "appType", lab)));
 }
+/* ---------- 分析 ---------- */
+// 「群發」只算一次發給很多人的（群發、分眾、API 群發／分眾）；API 推播多半是預約提醒這類一對一通知，不算
+const OS_MASS = ["broadcast", "targeting", "apiBroadcast", "apiNarrowcast"];
+const paidOf = d => OS_MASS.reduce((t, k) => t + ((d.msg || {})[k] || 0), 0);
+const mmdd = d => d.slice(5).replace("-", "/");
+/** 每天：新增好友、新增封鎖、計入則數的訊息（第一天是多抓的基準日，不算） */
+function osSeries(r){
+  const out = [];
+  for (let i = 1; i < r.days.length; i++){
+    const a = r.days[i - 1], b = r.days[i];
+    const ok = a.followers != null && b.followers != null;
+    out.push({ date:b.date, ok, add: ok ? Math.max(0, b.followers - a.followers) : 0, blk: ok ? Math.max(0, b.blocks - a.blocks) : 0, paid: paidOf(b) });
+  }
+  return out;
+}
+/** 群發日起 3 天內的封鎖 vs 平常 */
+function osImpact(r){
+  const sr = osSeries(r), W = 3;
+  const near = new Set();
+  sr.forEach((d, i) => { if (d.paid > 0) for (let k = 0; k < W; k++) near.add(i + k); });
+  const calm = sr.filter((d, i) => d.ok && !near.has(i));
+  const base = calm.length ? calm.reduce((t, d) => t + d.blk, 0) / calm.length : null;
+  const rows = [];
+  sr.forEach((d, i) => {
+    if (!(d.paid > 0)) return;
+    const win = sr.slice(i, i + W).filter(x => x.ok);
+    if (!win.length) return;
+    rows.push({ date:d.date, paid:d.paid, days:win.length, blk:win.reduce((t, x) => t + x.blk, 0), add:win.reduce((t, x) => t + x.add, 0) });
+  });
+  return { rows, base, calmDays: calm.length };
+}
+function osImpactRender(r){
+  const { rows, base, calmDays } = osImpact(r);
+  if (!rows.length){ $("osImpact").replaceChildren(el("div", { class:"empty", text:"這段期間沒有群發" })); return; }
+  $("osImpact").replaceChildren(el("table", { class:"data" },
+    el("thead", {}, el("tr", {}, el("th", { text:"群發日" }), el("th", { class:"num", text:"送出則數" }), el("th", { class:"num", text:"3 天內新增封鎖" }), el("th", { class:"num", text:"平常 3 天約" }), el("th", { class:"num", text:"3 天內新增好友" }))),
+    el("tbody", {}, ...rows.map(x => el("tr", {},
+      el("td", { text:mmdd(x.date) + (x.days < 3 ? `（只有 ${x.days} 天資料）` : "") }), el("td", { class:"num", text:num(x.paid) }),
+      el("td", { class:"num", text:num(x.blk) }), el("td", { class:"num", text: base == null ? "—" : (base * x.days).toFixed(1) }), el("td", { class:"num", text:num(x.add) }))))),
+    el("p", { class:"hint", style:"margin-top:6px", text: base == null ? "期間內每天都在群發後 3 天內，沒有「平常」可以比。" : `「平常」＝這段期間沒有群發影響的 ${calmDays} 天，平均每天 ${base.toFixed(2)} 個新增封鎖。` }));
+}
+function osClicksRender(ck){
+  const box = $("osClicks");
+  if (!ck || !ck.ok){ box.replaceChildren(el("div", { class:"empty", text:"讀不到點擊資料" + (ck && ck.errors ? "：" + ck.errors.join("、") : "") })); $("osLinks").replaceChildren(); return; }
+  const total = ck.bySlot.reduce((t, x) => t + x.n, 0);
+  const where = s => s.startsWith("p2-") ? (s === "p2-top" ? "第二頁・右上" : "第二頁・第 " + s.slice(3) + " 格") : "主選單・第 " + s + " 格";
+  box.replaceChildren(total
+    ? el("div", {},
+        ...ck.bySlot.map(x => el("div", { class:"hbar" }, el("span", { text:`${x.label || "（未命名）"}` , title:where(x.slot) }),
+          el("div", { class:"track" }, el("div", { class:"fill", style:`width:${x.n / ck.bySlot[0].n * 100}%` })), el("span", { class:"n", text:`${num(x.n)}（${pct(x.n, total)}）` }))),
+        el("p", { class:"hint", style:"margin-top:6px", text:`${mmdd(ck.from)}～${mmdd(ck.to)} 共 ${num(total)} 次點擊（含今天，即時統計）。` }))
+    : el("div", { class:"empty", text:`${mmdd(ck.from)}～${mmdd(ck.to)} 還沒有點擊紀錄。這個網頁套用過的選單會自動追蹤；後台設定的選單要先換成下方的追蹤連結。` }));
+  const links = ck.links || [];
+  $("osLinks").replaceChildren(...(links.length ? links.map(l => el("div", { class:"linkrow" },
+    el("b", { text:`${l.page === 2 ? "第二頁" : "主選單"} ${l.pos}「${l.label}」` }),
+    l.link ? el("code", { text:l.link }) : el("span", { class:"hint", text:"LINE 自己的連結，不經過追蹤，照原本的連結即可" }),
+    l.link ? (() => { const b = el("button", { class:"btn plain", type:"button", text:"複製" }); b.onclick = async () => { try { await navigator.clipboard.writeText(l.link); b.textContent = "已複製 ✓"; } catch { prompt("請手動複製：", l.link); } }; return b; })() : null))
+    : [el("div", { class:"empty", text:"這個帳號還沒在「圖文選單」分頁儲存過設定" })]));
+}
+function osFunnelRender(fu){
+  const box = $("osFunnel");
+  if (!fu || !fu.ok){ box.replaceChildren(el("div", { class:"empty", text:"讀不到抽獎資料" })); return; }
+  const steps = [["打開抽獎頁（活動中）", fu.visitors ?? 0], ["抽獎人數", fu.people], ["已到店兌換", fu.redeemed]];
+  const top = Math.max(1, ...steps.map(s => s[1]));
+  box.replaceChildren(...[
+    ...steps.map(([k, v], i) => el("div", { class:"hbar" }, el("span", { text:k }), el("div", { class:"track" }, el("div", { class:"fill", style:`width:${v / top * 100}%` })),
+      el("span", { class:"n", text: num(v) + (i ? `（${pct(v, steps[i - 1][1])}）` : "") }))),
+    el("p", { class:"hint", style:"margin-top:6px", text:
+      `括號是和上一步相比的比例。${fu.offVisitors ? `另有 ${num(fu.offVisitors)} 人在沒有活動時點了「優惠券」（有設定的話會被帶去好友介紹優惠券）。` : ""}${fu.expired ? `已過期沒兌換 ${num(fu.expired)} 張。` : ""}` }),
+    fu.byPrize && fu.byPrize.length ? el("table", { class:"data", style:"margin-top:8px" },
+      el("thead", {}, el("tr", {}, el("th", { text:"獎項" }), el("th", { class:"num", text:"抽中" }), el("th", { class:"num", text:"已兌換" }), el("th", { class:"num", text:"兌換率" }))),
+      el("tbody", {}, ...fu.byPrize.map(p => el("tr", {}, el("td", { text:`${p.emoji || ""} ${p.title}` }), el("td", { class:"num", text:num(p.count) }), el("td", { class:"num", text:num(p.redeemed) }), el("td", { class:"num", text:pct(p.redeemed, p.count) }))))) : null,
+  ].filter(Boolean));
+}
+function osInsightsRender(r, ck, fu){
+  const li = [], add = (...k) => li.push(el("li", {}, ...k.map(x => typeof x === "string" ? document.createTextNode(x) : x)));
+  const B = t => el("b", { text:t });
+  const rows = r.days.filter(d => d.followers != null), last = rows[rows.length - 1], first = rows[0];
+  const sr = osSeries(r).filter(d => d.ok);
+  if (last){
+    const eff = last.followers - last.blocks;
+    add("有效好友 ", B(num(eff)), ` 人（好友 ${num(last.followers)} － 封鎖 ${num(last.blocks)}），封鎖率 `, B(pct(last.blocks, last.followers)), "。群發時真正收得到的是這些人。");
+    if (rows.length > 1){
+      const adds = sr.reduce((t, d) => t + d.add, 0), blks = sr.reduce((t, d) => t + d.blk, 0);
+      add(`${rows.length - 1} 天內新增好友 `, B(num(adds)), "、新增封鎖 ", B(num(blks)), "，有效好友淨增 ", B(((adds - blks) >= 0 ? "+" : "") + num(adds - blks)),
+        adds ? `；每 10 個新好友約有 ${(blks / adds * 10).toFixed(1)} 個新封鎖。` : "。");
+      const peakAdd = sr.reduce((m, d) => d.add > (m?.add ?? 0) ? d : m, null);
+      if (peakAdd && peakAdd.add > 1) add("加好友最多的一天是 ", B(mmdd(peakAdd.date)), `（${num(peakAdd.add)} 人）` + (peakAdd.paid ? "，當天有群發。" : "，可以對照當天有沒有辦活動或發文。"));
+      const peakBlk = sr.reduce((m, d) => d.blk > (m?.blk ?? 0) ? d : m, null);
+      if (peakBlk && peakBlk.blk > 1){
+        const i = sr.indexOf(peakBlk), recent = sr.slice(Math.max(0, i - 2), i + 1).some(d => d.paid > 0);
+        add("封鎖最多的一天是 ", B(mmdd(peakBlk.date)), `（${num(peakBlk.blk)} 人）`, recent ? "，當天或前兩天有群發，值得回頭看那則內容。" : "，前後沒有群發。");
+      }
+    }
+  }
+  const im = osImpact(r);
+  if (im.rows.length && im.base != null){
+    const avg = im.rows.reduce((t, x) => t + x.blk / x.days, 0) / im.rows.length;
+    const ratio = im.base > 0 ? avg / im.base : null;
+    add(`期間群發 ${im.rows.length} 天，群發後每天平均 `, B(avg.toFixed(2)), " 個新封鎖，平常每天 ", B(im.base.toFixed(2)), " 個" +
+      (ratio == null ? "。" : ratio >= 1.5 ? `，約 ${ratio.toFixed(1)} 倍：群發會帶來明顯的封鎖，建議拉長間隔、內容更精準（例如分眾）。` : ratio > 1.1 ? `，略高（${ratio.toFixed(1)} 倍），可以接受。` : "，沒有明顯增加。"));
+  } else if (!im.rows.length && last) add("這段期間沒有群發，封鎖都是平常自然發生的。");
+  const q = r.quota;
+  if (q && q.type === "limited" && q.limit){
+    const reach = last ? Math.max(1, last.targetedReaches || (last.followers - last.blocks)) : 0;
+    const left = Math.max(0, q.limit - (q.used || 0));
+    add("本月訊息額度已用 ", B(`${num(q.used || 0)} / ${num(q.limit)}`), reach ? `；剩下的額度大約還能對全部有效好友群發 ${(left / reach).toFixed(1)} 次。` : "。");
+  }
+  if (ck && ck.ok){
+    const total = ck.bySlot.reduce((t, x) => t + x.n, 0);
+    if (total){
+      const top = ck.bySlot.slice(0, 3).map(x => `${x.label}（${pct(x.n, total)}）`).join("、");
+      add("圖文選單最常被點：", B(top), "。很少被點的格子可以考慮換成更想推的內容。");
+    } else add("圖文選單還沒有點擊紀錄（剛開始追蹤，或後台的選單還沒換成追蹤連結）。");
+  }
+  if (fu && fu.ok && (fu.visitors || fu.people)){
+    add("抽獎：", B(num(fu.visitors || 0)), " 人打開 → ", B(num(fu.people)), " 人抽獎 → ", B(num(fu.redeemed)), ` 人到店兌換（兌換率 ${pct(fu.redeemed, fu.total)}）。` +
+      (fu.total >= 10 && fu.redeemed / fu.total < 0.3 ? "兌換率偏低，可以在到期前私訊提醒，或把獎項換成更想來店的誘因。" : ""));
+  }
+  $("osInsights").replaceChildren(...(li.length ? li : [el("li", { text:"資料還不夠，過幾天再看。" })]));
+}
+
 function osBar(box, days, unit, cls){
   if (!days.length){ box.replaceChildren(el("div", { class:"empty", text:"沒有資料" })); return; }
   const max = Math.max(...days.map(d => d.count)), peakIdx = days.findIndex(d => d.count === max);

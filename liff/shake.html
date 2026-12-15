@@ -186,7 +186,8 @@
 /* =========================================================
  * 設定區
  * ========================================================= */
-const LIFF_ID = "2013139763-w2Hj0BnW";
+// 和正式官方帳號（@026xbaov）同一個 provider 的 LINE Login，客人的 ID 才和官方帳號對得上
+const LIFF_ID = "2013199234-EEQYJzRW";
 
 // 抽獎由 Cloudflare Worker（qiji-shake）決定，並依 LINE 帳號記錄是否抽過
 // 頁面文字等設定也由 Worker 提供，讀不到時改讀同資料夾的 shake-config.json
@@ -235,10 +236,21 @@ function log(obj){
 }
 
 /* ---------- LINE 登入 ---------- */
+// 舊的抽獎連結（舊 LIFF）打開時，轉到新的 LIFF；帶 liffMoved 避免轉來轉去
+function toNewLiff(){
+  if (params.get("liffMoved")) return false;
+  location.replace(`https://liff.line.me/${LIFF_ID}?liffMoved=1`);
+  return true;
+}
 async function initLiff(){
   if (IS_LOCAL) return;
   if (typeof liff === "undefined") throw new Error("LINE 元件載入失敗，請重新整理");
-  await liff.init({ liffId: LIFF_ID });
+  const cid = params.get("liffClientId");
+  if (cid && cid !== LIFF_ID.split("-")[0] && toNewLiff()) return new Promise(() => {});
+  try{ await liff.init({ liffId: LIFF_ID }); }
+  catch(e){ if (/Line\//i.test(navigator.userAgent) && toNewLiff()) return new Promise(() => {}); throw e; }
+  let ctx = null; try{ ctx = liff.getContext(); }catch{}
+  if (ctx && ctx.liffId && ctx.liffId !== LIFF_ID && toNewLiff()) return new Promise(() => {});
   liffReady = true;
   if (liff.isLoggedIn() && tokenExpired() && autoRelogin(loginUrl())) return new Promise(() => {});   // 跳轉中，不往下執行
   if (liff.isLoggedIn()){

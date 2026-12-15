@@ -264,16 +264,19 @@
   .p2top{display:grid; grid-template-columns:minmax(180px,1fr) 1.4fr; gap:12px 18px; align-items:end; margin:12px 0 16px}
   @media (max-width:820px){ .p2top{grid-template-columns:1fr} }
   .wnh{font-size:15px; margin:18px 0 6px; padding-top:12px; border-top:1px solid var(--line)}
-  .wnrow{display:grid; grid-template-columns:minmax(70px,.8fr) 96px 16px minmax(0,2.4fr); gap:10px; align-items:center; padding:8px 0; border-top:1px dashed var(--line)}
-  .wnrow.now{background:#fff8ec}
-  .wnrow img{width:100%; max-width:96px; border-radius:6px; display:block}
-  .wnname{font-size:13px; overflow-wrap:anywhere}
-  .wnarrow{color:var(--muted); text-align:center}
-  .wnpick{display:flex; gap:8px; align-items:center; min-width:0}
-  .wnpick select{min-width:0; flex:1}
-  .wnpick img{width:96px; flex:none}
-  .wnpick select{min-width:9em}
-  @media (max-width:560px){ .wnrow{grid-template-columns:1fr 1fr} .wnarrow{display:none} .wnpick{grid-column:1 / -1} .wnpick img{width:96px} }
+  .wngrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; margin-top:8px}
+  .wnrow{display:grid; grid-template-columns:1fr 18px 1fr; grid-template-areas:"name name name" "a arr b" "sel sel sel"; gap:8px 6px; align-items:center;
+         padding:12px; border:1px solid var(--border); border-radius:10px; background:#fff}
+  .wnrow.now{border-color:#e9c98f; background:#fffaf0}
+  .wnname{grid-area:name; display:flex; align-items:center; gap:8px; font-size:14px; overflow-wrap:anywhere}
+  .wnnow{font-size:11px; font-weight:600; color:#8a5a00; background:#fdebc8; border-radius:999px; padding:1px 8px; white-space:nowrap}
+  .wnfig{margin:0; min-width:0}
+  .wnrow .wnfig:nth-of-type(1){grid-area:a} .wnrow .wnfig:nth-of-type(2){grid-area:b}
+  .wnfig img{width:100%; aspect-ratio:2500/1686; object-fit:cover; border-radius:6px; display:block; background:#f4efee; border:1px solid var(--line)}
+  .wnfig img:not([src]){visibility:visible}
+  .wnfig figcaption{font-size:12px; color:var(--muted); margin-top:4px; text-align:center}
+  .wnarrow{grid-area:arr; color:var(--muted); text-align:center; padding-bottom:18px}
+  .wnsel{grid-area:sel; min-width:0} .wnsel select{width:100%; min-width:0}
   .imgpick{display:flex; gap:8px; align-items:center; min-width:0}
   .imgpick select{flex:1; min-width:0}
   .imgpick img{width:74px; aspect-ratio:2500/1686; object-fit:cover; border-radius:6px; background:var(--rose-soft); flex:none}
@@ -416,6 +419,41 @@
     section{padding:16px 14px; margin:12px 0}
     .bar{padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
   }
+
+  /* 工具列、顧客名單、數字卡：手機排版 */
+  .warnbtn{color:var(--danger) !important}
+  .warnbtn:hover{background:#fdf1f1 !important; border-color:#efc4c4 !important}
+  .cmtable td.nm .per{display:block; font-size:12px; margin-top:1px}
+  .cmtable tbody tr:hover td{background:#faf8f7}
+  @media (max-width:640px){
+    .rtools{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+    .rtools select{grid-column:1/-1; min-width:0; width:100%}
+    .rtools .spacer{display:none}
+    .rtools .btn{padding:8px 6px; font-size:13px; white-space:nowrap; width:100%}
+    #tab-crm .rtools #cmReload{grid-column:1/-1}
+    .cmtable tr{display:grid; grid-template-columns:auto auto 1fr auto; grid-template-areas:"nm nm nm act" "c f . act"; gap:4px 14px; align-items:center; padding:12px 0; border-top:1px solid var(--hairline)}
+    .cmtable tbody tr:first-child{border-top:0}
+    .cmtable td.nm{grid-area:nm}
+    .cmtable td.n{grid-area:c; text-align:left; font-size:13px; color:var(--muted)}
+    .cmtable td.n.f{grid-area:f}
+    .cmtable td.n::before{content:attr(data-label) " "; font-size:12px}
+    .cmtable td.n{font-weight:600; color:var(--ink)}
+    .cmtable td.n::before{font-weight:400; color:var(--muted)}
+    .cmtable td.act{grid-area:act; text-align:right}
+    .cmtable td.act .hint{font-size:12px}
+    .tiles{grid-template-columns:1fr 1fr; gap:10px}
+    .tiles > .tile:last-child:nth-child(odd){grid-column:1/-1}
+    .tile{padding:12px 14px}
+    .tile .v{font-size:22px; margin-top:2px}
+  }
+
+  /* 底部儲存列：手機一行，狀態在左、按鈕在右 */
+  @media (max-width:640px){
+    .bar .in{display:flex; flex-wrap:nowrap; gap:8px; align-items:center}
+    .bar .status{flex:1; min-width:0; font-size:12px; line-height:1.35; white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+    .bar .btn{flex:none; padding:9px 14px; font-size:14px}
+    #saveBtn .lg{display:none}
+  }
 </style>
 </head>
 <body>
@@ -489,9 +527,9 @@
       <div class="rtools">
         <select id="campaignSel" aria-label="選擇活動期間"></select>
         <button class="btn plain" id="refreshBtn">重新整理</button>
-        <button class="btn secondary" id="csvBtn">匯出 Excel（CSV）</button>
+        <button class="btn plain" id="csvBtn" title="匯出 Excel 可開的 CSV 檔">匯出 CSV</button>
         <span class="spacer"></span>
-        <button class="btn danger" id="clearBtn">清空這期全部紀錄</button>
+        <button class="btn plain warnbtn" id="clearBtn" title="清空這期全部紀錄">清空這期紀錄</button>
       </div>
       <p class="hint" id="campaignHint" style="margin:6px 0 0"></p>
     </section>
@@ -500,7 +538,7 @@
 
     <section>
       <h2>每日參加人次</h2>
-      <p class="hint">滑鼠移到長條上可看當天人次。</p>
+      <p class="hint">滑鼠移到（手機點一下）長條上可看當天人次。</p>
       <div id="dailyChart"></div>
     </section>
 
@@ -568,7 +606,7 @@
     </section>
     <section>
       <h2>每天新增好友</h2>
-      <p class="hint">以「好友人數」每天的增加量計算。滑鼠移到長條上可看當天數字。</p>
+      <p class="hint">以「好友人數」每天的增加量計算。滑鼠移到（手機點一下）長條上可看當天數字。</p>
       <div id="osDaily"></div>
     </section>
     <section>
@@ -751,7 +789,7 @@
         <label class="check"><input type="checkbox" id="wnOn"><span>開啟
           <small>那一格點了一樣打開抽獎頁，客人看得到自己的兌換碼和 QR code。</small></span></label>
         <label class="f" style="max-width:320px">那一格的名稱<input id="wnLabel" maxlength="20"></label>
-        <div id="wnImgs"></div>
+        <div id="wnImgs" class="wngrid"></div>
         <h3 class="wnh">② 這一期已到店兌換</h3>
         <label class="check"><input type="checkbox" id="wnUsedOn"><span>開啟
           <small>兌換完的客人看到這一份，直到這一期結束或紀錄被清空。</small></span></label>
@@ -759,7 +797,7 @@
           <label class="f">那一格的名稱<input id="wnUsedLabel" maxlength="20"></label>
           <label class="f">連結（空白＝抽獎設定裡的好友介紹連結）<input id="wnUsedUri" maxlength="1000" inputmode="url"></label>
         </div>
-        <div id="wnUsedImgs"></div>
+        <div id="wnUsedImgs" class="wngrid"></div>
         <div class="rmacts">
           <button class="btn primary" id="wnSave" type="button">儲存並套用</button>
           <button class="btn plain" id="wnSync" type="button">立即重新比對名單</button>
@@ -888,7 +926,7 @@
 <div class="bar" id="bar" hidden><div class="in">
   <div class="status" id="status">載入中…</div>
   <button class="btn plain" id="previewBtn">預覽</button>
-  <button class="btn primary" id="saveBtn">儲存（立即生效）</button>
+  <button class="btn primary" id="saveBtn" title="儲存後立即生效">儲存<span class="lg">（立即生效）</span></button>
 </div></div>
 
 <div class="bar" id="rmBar" hidden><div class="in">
@@ -1257,7 +1295,7 @@ function renderPlanBar(){
   $("renamePlanBtn").disabled = busy || !curPlanId;
   $("delPlanBtn").disabled = busy || !curPlanId || live;
   $("delPlanBtn").title = live ? "啟用中的方案不能刪除" : "";
-  $("saveBtn").textContent = live || !curPlanId ? "儲存（立即生效）" : "儲存方案";
+  $("saveBtn").innerHTML = live || !curPlanId ? "儲存<span class=\"lg\">（立即生效）</span>" : "儲存方案";
   const p = curPlan();
   $("planHint").textContent = !curPlanId ? "儲存後會建立第一個方案並立即啟用。"
     : live ? "正在編輯啟用中的方案，按「儲存」後客人約 1 分鐘內就會看到。"
@@ -1353,7 +1391,8 @@ function campaignLabel(c){
   const name = plan ? plan.name : (id === "default" ? "" : "（已刪除的方案）");
   const [a, b] = dates.split("~");
   const f = d => d === "-" ? "不限" : d.replace(/-/g, "/");
-  const range = a === "-" && b === "-" ? "不限期間" : `${f(a)} ～ ${f(b)}`;
+  const fb = b !== "-" && a !== "-" && a.slice(0, 4) === b.slice(0, 4) ? b.slice(5).replace(/-/g, "/") : f(b);
+  const range = a === "-" && b === "-" ? "不限期間" : `${f(a)}～${fb}`;
   return name ? `${name}｜${range}` : range;
 }
 function el(tag, attrs = {}, ...kids){
@@ -2237,20 +2276,22 @@ function wnRender(){
   $("wnSlot").replaceChildren(...s.buttons.map((b, i) => el("option", { value:i, text:`${RM_POS[i]}　${b.label}${i === p2 ? "（翻到第二頁，不能選）" : ""}`, disabled:i === p2 })));
   $("wnSlot").value = wnForm.slot;
   $("wnLabel").value = wnForm.label;
-  $("wnImgs").replaceChildren(...wnRows(wnForm.images));
-  $("wnUsedImgs").replaceChildren(...wnRows(wnForm.used.images));
+  $("wnImgs").replaceChildren(...wnRows(wnForm.images, wnForm.label || "我的兌換碼"));
+  $("wnUsedImgs").replaceChildren(...wnRows(wnForm.used.images, wnForm.used.label || "介紹好友"));
 }
-function wnRows(imgs){
+function wnRows(imgs, label){
   const cur = wn.current;
   return wnBases().map(b => {
-    const base = rmImg(b.key);
-    const row = el("div", { class:"wnrow" + (cur && cur.imageKey === b.key ? " now" : "") });
+    const base = rmImg(b.key), now = cur && cur.imageKey === b.key;
+    const row = el("div", { class:"wnrow" + (now ? " now" : "") });
     const [sel, img] = rmImgSelect(imgs[b.key] || "", v => { if (v) imgs[b.key] = v; else delete imgs[b.key]; });
+    const fig = (im, cap) => el("figure", { class:"wnfig" }, im, el("figcaption", { text:cap }));
     row.append(
-      el("div", { class:"wnname", text:b.names.join("、") + (cur && cur.imageKey === b.key ? "（現在）" : "") }),
-      el("img", { alt:"", src:rmThumb(b.key), title:base ? base.name : "" }),
-      el("span", { class:"wnarrow", text:"→" }),
-      el("div", { class:"wnpick" }, sel, img));
+      el("div", { class:"wnname" }, el("b", { text:b.names.join("、") }), now ? el("span", { class:"wnnow", text:"使用中" }) : null),
+      fig(el("img", { alt:"", src:rmThumb(b.key), title:base ? base.name : "" }), "一般客人"),
+      el("span", { class:"wnarrow", "aria-hidden":"true", text:"→" }),
+      fig(img, label || "專屬"),
+      el("div", { class:"wnsel" }, sel));
     return row;
   });
 }
@@ -2392,13 +2433,13 @@ async function cmSegLoad(fresh){
   const rows = r.segments.map(sg => {
     const reach = sg.followers ? sg.count : (r.followers.available ? sg.friends : sg.count);
     const tr = el("tr", {},
-      el("td", {}, el("b", { text:sg.label }), sg.campaign ? el("span", { class:"hint", text:"　依上方選的那一期" }) : null),
+      el("td", { class:"nm" }, el("b", { text:sg.label }), sg.campaign ? el("span", { class:"hint per", text:"依上方選的那一期" }) : null),
       el("td", { class:"n", "data-label":"人數", text: sg.count == null ? "—" : num(sg.count) }),
-      el("td", { class:"n", text: sg.followers ? (sg.count == null ? "—" : num(sg.count)) : (sg.friends == null ? "—" : num(sg.friends)) }),
+      el("td", { class:"n f", "data-label":"目前是好友", text: sg.followers ? (sg.count == null ? "—" : num(sg.count)) : (sg.friends == null ? "—" : num(sg.friends)) }),
       el("td", { class:"act" }));
     const act = tr.lastChild;
     if (reach) act.append(cmBtn("建立受眾", "plain", b => cmAudCreate(sg, reach, b)));
-    else act.append(el("span", { class:"hint", text: reach === 0 ? "沒有收得到的人" : "" }));
+    else act.append(el("span", { class:"hint", text: reach === 0 ? "沒有人可發" : "" }));
     return tr;
   });
   $("cmSeg").replaceChildren(el("table", { class:"cmtable" },

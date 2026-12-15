@@ -1320,7 +1320,7 @@ $("mAddBtn").addEventListener("click", addMember);
 $("mId").addEventListener("keydown", e => { if (e.key === "Enter") addMember(); });
 
 /* ---------- LINE 數據 ---------- */
-let osLoaded = false, osAccounts = [], osRetry = 0;
+let osLoaded = false, osAccounts = [], osRetry = 0, osPending = Infinity, osSeq = 0;
 const OS_MSG = [
   ["broadcast", "群發訊息", true], ["targeting", "分眾訊息", true],
   ["apiBroadcast", "API 群發", true], ["apiPush", "API 推播", true], ["apiMulticast", "API 多人推播", true], ["apiNarrowcast", "API 分眾", true],
@@ -1343,15 +1343,25 @@ async function osInit(){
   osLoaded = true;
   osLoad();
 }
-async function osLoad(){
-  const acct = $("osAcct").value, days = $("osDays").value;
-  ["osDaily","osBlocks","osMsg","osDemo"].forEach(id => $(id).replaceChildren(el("p", { class:"hint", text:"載入中…" })));
+// auto＝自動補抓的那幾次：畫面上的資料先留著，不再整個換成「載入中」
+async function osLoad(auto){
+  const acct = $("osAcct").value, days = $("osDays").value, seq = ++osSeq;
+  if (!auto){ osRetry = 0; osPending = Infinity; ["osDaily","osBlocks","osMsg","osDemo"].forEach(id => $(id).replaceChildren(el("p", { class:"hint", text:"載入中…" }))); }
   const r = await api("GET", `/oa/${acct}/stats?days=${days}&t=${Date.now()}`).catch(() => null);
-  if (!r || !r.ok){ $("osTiles").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  if (seq !== osSeq) return;                                   // 期間或帳號已經換了，這次結果不用
+  if (!r || !r.ok){ if (!auto) $("osTiles").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
   osRender(r);
-  // 第一次打開時，舊的日子 LINE 要分幾次補抓
-  if (r.pending > 1 && osRetry < 6){ osRetry++; $("osHint").textContent = `正在向 LINE 補抓較早的資料（還差 ${r.pending} 天）…`; setTimeout(osLoad, 400); }
-  else { osRetry = 0; $("osHint").textContent = "LINE 的統計每天結算一次，要到隔天才看得到，所以最新只到昨天。名稱和官方帳號後台的「分析」一樣。" + (r.fillError ? `（部分日期讀取失敗：${r.fillError}）` : ""); }
+  const base = "LINE 的統計每天結算一次，要到隔天才看得到，所以最新只到昨天。名稱和官方帳號後台的「分析」一樣。";
+  // 較早的日子要分幾次向 LINE 補抓；只有真的有進度才再抓，最多 6 次
+  if (r.pending > 1 && !r.rateLimited && r.pending < osPending && osRetry < 6){
+    osRetry++; osPending = r.pending;
+    $("osHint").textContent = `正在向 LINE 補抓較早的資料（還差 ${r.pending} 天）…`;
+    setTimeout(() => { if (seq === osSeq) osLoad(true); }, 1200);
+  } else if (r.rateLimited){
+    $("osHint").textContent = `LINE 規定這類統計每小時只能查 60 次，目前先顯示已有的資料；還差 ${r.pending} 天會在背景每小時自動補（約 ${Math.ceil(r.pending / 20)} 小時內補齊），之後再打開就完整了。`;
+  } else {
+    $("osHint").textContent = base + (r.pending > 1 ? `（還有 ${r.pending} 天沒有資料，稍後再按重新整理）` : "") + (r.fillError ? `（部分日期讀取失敗：${r.fillError}）` : "");
+  }
 }
 function osRender(r){
   const rows = r.days.filter(d => d.followers != null);
@@ -1411,9 +1421,9 @@ function osBar(box, days, unit, cls){
   const fmt = d => d.slice(5).replace("-", "/");
   box.replaceChildren(chart, el("div", { class:"xaxis" }, el("span", { text:fmt(days[0].date) }), el("span", { text:`合計 ${num(days.reduce((t, d) => t + d.count, 0))} ${unit}` }), el("span", { text:fmt(days[days.length - 1].date) })));
 }
-$("osAcct").onchange = () => { osRetry = 0; osLoad(); };
-$("osDays").onchange = () => { osRetry = 0; osLoad(); };
-$("osReload").onclick = () => { osRetry = 0; osLoad(); };
+$("osAcct").onchange = () => osLoad();
+$("osDays").onchange = () => osLoad();
+$("osReload").onclick = () => osLoad();
 
 /* ---------- 圖文選單 ---------- */
 const RM_POS = ["左上","中上","右上","左下","中下","右下"];

@@ -263,6 +263,7 @@
   .rmbtnrow input:disabled{background:#f4f1ef; color:var(--muted)}
   .p2top{display:grid; grid-template-columns:minmax(180px,1fr) 1.4fr; gap:12px 18px; align-items:end; margin:12px 0 16px}
   @media (max-width:820px){ .p2top{grid-template-columns:1fr} }
+  .wnh{font-size:15px; margin:18px 0 6px; padding-top:12px; border-top:1px solid var(--line)}
   .wnrow{display:grid; grid-template-columns:minmax(70px,.8fr) 96px 16px minmax(0,2.4fr); gap:10px; align-items:center; padding:8px 0; border-top:1px dashed var(--line)}
   .wnrow.now{background:#fff8ec}
   .wnrow img{width:100%; max-width:96px; border-radius:6px; display:block}
@@ -628,17 +629,24 @@
       </section>
 
       <section id="wnSec" hidden>
-        <h2>抽中客人的專屬選單</h2>
-        <p class="hint">抽中、還沒到店兌換（也還沒過期）的客人，會看到另一份選單：其中一格換成「我的兌換碼」，點了一樣打開抽獎頁看自己的兌換碼。其他格子、節慶換圖、第二頁都和一般選單一樣。
-          客人抽中的當下就換上；門市按「兌換」的當下換回一般選單；過期、刪除紀錄的人每小時自動換回。每一款節慶圖都要選一張對應的專屬圖（只差那一格的字）。</p>
+        <h2>抽獎客人的專屬選單</h2>
+        <p class="hint">依客人這一期的抽獎狀態，把選單的其中一格換掉，其他格子、節慶換圖、第二頁都和一般選單一樣。每一款節慶圖都要選一張對應的專屬圖（只差那一格）。
+          客人抽中、門市兌換、取消兌換、刪除或清空紀錄的當下就換；過期的人每小時自動換回一般選單。</p>
         <div id="wnStatus"></div>
-        <label class="check"><input type="checkbox" id="wnOn"><span>開啟抽中客人的專屬選單
-          <small>只影響抽中還沒兌換的好友；關閉後他們會換回一般選單。</small></span></label>
-        <div class="p2top">
-          <label class="f">換哪一格<select id="wnSlot"></select></label>
-          <label class="f">那一格的名稱<input id="wnLabel" maxlength="20"></label>
-        </div>
+        <label class="f" style="max-width:320px">換哪一格<select id="wnSlot"></select></label>
+        <h3 class="wnh">① 抽中、還沒到店兌換</h3>
+        <label class="check"><input type="checkbox" id="wnOn"><span>開啟
+          <small>那一格點了一樣打開抽獎頁，客人看得到自己的兌換碼和 QR code。</small></span></label>
+        <label class="f" style="max-width:320px">那一格的名稱<input id="wnLabel" maxlength="20"></label>
         <div id="wnImgs"></div>
+        <h3 class="wnh">② 這一期已到店兌換</h3>
+        <label class="check"><input type="checkbox" id="wnUsedOn"><span>開啟
+          <small>兌換完的客人看到這一份，直到這一期結束或紀錄被清空。</small></span></label>
+        <div class="p2top">
+          <label class="f">那一格的名稱<input id="wnUsedLabel" maxlength="20"></label>
+          <label class="f">連結（空白＝抽獎設定裡的好友介紹連結）<input id="wnUsedUri" maxlength="1000" inputmode="url"></label>
+        </div>
+        <div id="wnUsedImgs"></div>
         <div class="rmacts">
           <button class="btn primary" id="wnSave" type="button">儲存並套用</button>
           <button class="btn plain" id="wnSync" type="button">立即重新比對名單</button>
@@ -2087,40 +2095,56 @@ function wnBases(){
 }
 function wnRender(){
   const s = rm.account.settings, st = wn.state, cur = wn.current;
-  // 沒選過的，自動帶入同名加「｜我的兌換碼」的圖
-  for (const b of wnBases()){
-    if (wnForm.images[b.key]) continue;
-    const base = rmImg(b.key), alt = base && rm.images.find(i => i.name === `${base.name}｜${wnForm.label}`);
-    if (alt) wnForm.images[b.key] = alt.key;
+  // 沒選過的，自動帶入同名加「｜那一格名稱」的圖（例：K01 韓系手帳｜我的兌換碼）
+  for (const [imgs, label] of [[wnForm.images, wnForm.label], [wnForm.used.images, wnForm.used.label]]){
+    for (const b of wnBases()){
+      if (imgs[b.key]) continue;
+      const base = rmImg(b.key), alt = base && rm.images.find(i => i.name === `${base.name}｜${label}`);
+      if (alt) imgs[b.key] = alt.key;
+    }
   }
 
   const lines = [];
-  if (wn.won.enabled) lines.push(`目前有 <b>${st.count}</b> 位客人看到專屬選單${st.entry ? `（${esc(st.entry)}）` : ""}${st.at ? `，上次比對：${esc(new Date(st.at).toLocaleString("zh-TW"))}` : ""}。`);
+  const c = st.counts || { won: st.count, used: 0 };
+  if (wn.won.enabled || wn.won.used.enabled) lines.push(`目前看到專屬選單的客人：抽中還沒兌換 <b>${c.won || 0}</b> 位、已兌換 <b>${c.used || 0}</b> 位${st.entry ? `（${esc(st.entry)}）` : ""}${st.at ? `，上次比對：${esc(new Date(st.at).toLocaleString("zh-TW"))}` : ""}。`);
   else lines.push("目前關閉，所有客人都看到一般選單。");
-  if (cur && !cur.hasAlt && !wnForm.images[cur.imageKey]) lines.push(`<span class="err">現在顯示的「${esc(cur.name)}」還沒選專屬圖片${wn.won.enabled ? "，這段期間抽中的客人先看一般選單" : ""}。</span>`);
+  if (cur && !cur.hasAlt && !wnForm.images[cur.imageKey]) lines.push(`<span class="err">①「${esc(cur.name)}」還沒選專屬圖片${wn.won.enabled ? "，這段期間抽中的客人先看一般選單" : ""}。</span>`);
+  if (cur && !cur.hasUsedAlt && !wnForm.used.images[cur.imageKey]) lines.push(`<span class="err">②「${esc(cur.name)}」還沒選專屬圖片${wn.won.used.enabled ? "，這段期間兌換完的客人先看一般選單" : ""}。</span>`);
   if (st.error) lines.push(`<span class="err">上次比對失敗：${esc(st.error)}</span>`);
   const box = el("p", { class:"hint", style:"margin:0 0 8px" }); box.innerHTML = lines.join("<br>");
   $("wnStatus").replaceChildren(box);
   $("wnOn").checked = !!wnForm.enabled;
+  $("wnUsedOn").checked = !!wnForm.used.enabled;
+  $("wnUsedLabel").value = wnForm.used.label;
+  $("wnUsedUri").value = wnForm.used.uri;
+  $("wnUsedUri").placeholder = wn.referUri || "https://";
   const p2 = s.page2 && s.page2.enabled ? s.page2.entry : -1;
   $("wnSlot").replaceChildren(...s.buttons.map((b, i) => el("option", { value:i, text:`${RM_POS[i]}　${b.label}${i === p2 ? "（翻到第二頁，不能選）" : ""}`, disabled:i === p2 })));
   $("wnSlot").value = wnForm.slot;
   $("wnLabel").value = wnForm.label;
-  $("wnImgs").replaceChildren(...wnBases().map(b => {
+  $("wnImgs").replaceChildren(...wnRows(wnForm.images));
+  $("wnUsedImgs").replaceChildren(...wnRows(wnForm.used.images));
+}
+function wnRows(imgs){
+  const cur = wn.current;
+  return wnBases().map(b => {
     const base = rmImg(b.key);
     const row = el("div", { class:"wnrow" + (cur && cur.imageKey === b.key ? " now" : "") });
-    const [sel, img] = rmImgSelect(wnForm.images[b.key] || "", v => { if (v) wnForm.images[b.key] = v; else delete wnForm.images[b.key]; });
+    const [sel, img] = rmImgSelect(imgs[b.key] || "", v => { if (v) imgs[b.key] = v; else delete imgs[b.key]; });
     row.append(
       el("div", { class:"wnname", text:b.names.join("、") + (cur && cur.imageKey === b.key ? "（現在）" : "") }),
       el("img", { alt:"", src:rmThumb(b.key), title:base ? base.name : "" }),
       el("span", { class:"wnarrow", text:"→" }),
       el("div", { class:"wnpick" }, sel, img));
     return row;
-  }));
+  });
 }
 $("wnOn").onchange = () => { wnForm.enabled = $("wnOn").checked; };
 $("wnSlot").onchange = () => { wnForm.slot = Number($("wnSlot").value); };
 $("wnLabel").oninput = () => { wnForm.label = $("wnLabel").value; };
+$("wnUsedOn").onchange = () => { wnForm.used.enabled = $("wnUsedOn").checked; };
+$("wnUsedLabel").oninput = () => { wnForm.used.label = $("wnUsedLabel").value; };
+$("wnUsedUri").oninput = () => { wnForm.used.uri = $("wnUsedUri").value.trim(); };
 async function wnSend(method, path, body, busy){
   ["wnSave","wnSync"].forEach(id => $(id).disabled = true); wnMsg(busy);
   try{
@@ -2128,13 +2152,14 @@ async function wnSend(method, path, body, busy){
     if (!r.ok){ wnMsg((r.errors || ["失敗"]).join("、"), "err"); return; }
     wn = r; wnForm = JSON.parse(JSON.stringify(r.won)); wnRender();
     const y = r.sync || {};
-    wnMsg(y.enabled ? `✓ 完成：換上 ${y.linked} 人、換回一般選單 ${y.unlinked} 人，目前共 ${r.state.count} 人看到專屬選單` : `✓ 已關閉${y.unlinked ? `，${y.unlinked} 位客人換回一般選單` : ""}`, "ok");
+    wnMsg(y.enabled || y.used ? `✓ 完成：換上 ${y.linked} 人、換回一般選單 ${y.unlinked} 人，目前共 ${r.state.count} 人看到專屬選單` : `✓ 已關閉${y.unlinked ? `，${y.unlinked} 位客人換回一般選單` : ""}`, "ok");
     rmRefreshStatus();
   }catch{ wnMsg("連線失敗，請稍後再試", "err"); }
   finally{ ["wnSave","wnSync"].forEach(id => $(id).disabled = false); }
 }
 $("wnSave").onclick = () => {
-  if (wnForm.enabled && !wn.won.enabled && !confirm("開啟後，抽中還沒兌換的好友會馬上換成專屬選單。確定開啟？")) return;
+  const turnOn = [wnForm.enabled && !wn.won.enabled && "抽中還沒兌換", wnForm.used.enabled && !wn.won.used.enabled && "這一期已兌換"].filter(Boolean);
+  if (turnOn.length && !confirm(`開啟後，${turnOn.join("、")}的好友會馬上換成專屬選單。確定開啟？`)) return;
   wnSend("PUT", "", wnForm, "儲存中…（第一次會上傳選單圖到 LINE，約需幾秒）");
 };
 $("wnSync").onclick = () => wnSend("POST", "/sync", undefined, "比對中…");

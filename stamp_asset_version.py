@@ -20,7 +20,12 @@ import re
 import sys
 import glob
 
-ASSETS = ['chat-widget.js']       # 之後要納管其他檔案，加進這個清單即可
+# (要納管的檔案, 會載入它的網頁)：網頁用相對路徑 src="檔名" 或 src="/檔名" 載入
+ASSETS = [
+    ('chat-widget.js', '*.html'),
+    ('liff/admin.js', 'liff/*.html'),        # 管理中心主程式（2026-12-16 從 admin.html 搬出來，以便套用 CSP）
+    ('liff/frame-guard.js', 'liff/*.html'),  # 防點擊劫持
+]
 HASH_LEN = 8
 
 
@@ -33,7 +38,8 @@ def main():
     check_only = '--check' in sys.argv
     changed = []
 
-    for asset in ASSETS:
+    for asset, pages in ASSETS:
+        name = asset.rsplit('/', 1)[-1]   # 網頁裡用的是同資料夾的相對檔名
         try:
             digest = short_hash(asset)
         except FileNotFoundError:
@@ -42,10 +48,10 @@ def main():
 
         # 比對 src="/chat-widget.js" 或 src="chat-widget.js"，可帶或不帶既有的 ?v=
         pattern = re.compile(
-            r'(src=["\'])(/?' + re.escape(asset) + r')(\?v=[0-9a-f]+)?(["\'])'
+            r'(src=["\'])(/?' + re.escape(name) + r')(\?v=[0-9a-f]+)?(["\'])'
         )
 
-        for html in sorted(glob.glob('*.html')):
+        for html in sorted(glob.glob(pages)):
             text = io.open(html, encoding='utf-8').read()
             new_text, n = pattern.subn(
                 lambda m: '%s%s?v=%s%s' % (m.group(1), m.group(2), digest, m.group(4)),

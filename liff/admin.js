@@ -1890,7 +1890,7 @@ addEventListener("resize", topH); topH();
 
 boot();
 
-/* ---------- CSP 試用期：把被擋下的項目顯示在畫面下方（frame-guard.js 記錄） ---------- */
+/* ---------- CSP：把被擋下的項目顯示在畫面下方（frame-guard.js 記錄） ---------- */
 window.QIJI_CSP_SHOW = function(){
   const list = window.QIJI_CSP_BLOCKED || [];
   if (!list.length) return;
@@ -1903,7 +1903,7 @@ window.QIJI_CSP_SHOW = function(){
   }
   box.textContent = "";
   const t = document.createElement("b");
-  t.textContent = `🛡️ 安全模式擋下 ${list.length} 項（請截圖給 Claude）`;
+  t.textContent = `🛡️ 安全模式擋下 ${list.length} 項，有功能不能用的話請截圖回報`;
   box.appendChild(t);
   for (const x of list){ const d = document.createElement("div"); d.textContent = x; box.appendChild(d); }
 };

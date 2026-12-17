@@ -575,20 +575,20 @@ async function loadList(reset){
     if (!r.total){ $("listTable").replaceChildren(el("div", { class:"empty", text: q ? "找不到符合的紀錄" : "這期還沒有人參加" })); $("moreBtn").hidden = true; return; }
     tbody = el("tbody");
     const head = el("tr", {}, ...["抽獎時間", "LINE 名稱", "獎項", "兌換碼", "使用期限", "狀態", ""].map(h => el("th", { text:h })));
-    $("listTable").replaceChildren(el("div", { style:"overflow-x:auto" }, el("table", { class:"data" }, el("thead", {}, head), tbody)));
+    $("listTable").replaceChildren(el("div", { style:"overflow-x:auto" }, el("table", { class:"data plist" }, el("thead", {}, head), tbody)));
   }
   for (const x of r.rows){
     const status = el("span", { class:"pill " + x.status, text:STATUS_PILL[x.status] });
     if (x.redeemedAt) status.title = `${new Date(x.redeemedAt).toLocaleString("zh-TW")} · ${x.redeemedBy || ""}`;
     // LINE 名稱是客人自己取的，一律當純文字顯示
     tbody.append(el("tr", {},
-      el("td", { text:new Date(x.drawnAt).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) }),
-      el("td", { text:x.name || "（未提供）" }),
-      el("td", { text:`${x.prize.emoji || "🎁"} ${x.prize.title}` }),
-      el("td", { class:"mono", text:x.code }),
-      el("td", { text:x.deadline ? x.deadline.replace(/-/g, "/") : "不限" }),
-      el("td", {}, status),
-      el("td", {}, delBtn(x)),
+      el("td", { class:"t", text:new Date(x.drawnAt).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) }),
+      el("td", { class:"nm", text:x.name || "（未提供）" }),
+      el("td", { class:"pz", text:`${x.prize.emoji || "🎁"} ${x.prize.title}` }),
+      el("td", { class:"cd mono", text:x.code }),
+      el("td", { class:"dl", text:x.deadline ? x.deadline.replace(/-/g, "/") : "不限" }),
+      el("td", { class:"st" }, status),
+      el("td", { class:"act" }, delBtn(x)),
     ));
   }
   listOffset += r.rows.length;
@@ -1719,13 +1719,13 @@ async function cmCpLoad(){
   if (!r.ok){ $("cmCp").replaceChildren(el("div", { class:"empty", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
   if (!r.coupons.length){ $("cmCp").replaceChildren(el("p", { class:"hint", text:"這個帳號還沒有優惠券。" })); return; }
   const live = r.coupons.filter(c => c.status !== "CLOSED"), closed = r.coupons.filter(c => c.status === "CLOSED");
-  const table = list => el("table", { class:"cmtable" },
+  const table = list => el("table", { class:"cmtable cptable" },
     el("thead", {}, el("tr", {}, el("th", { text:"優惠券" }), el("th", { text:"期間" }), el("th", { text:"狀態" }), el("th"))),
     el("tbody", {}, ...list.map(c => {
       const tr = el("tr", {},
-        el("td", {}, el("b", { text:c.title }), el("span", { class:"hint", text:`　${c.condition === "referral" ? "好友介紹・" : ""}${cpReward(c)}${c.lottery ? `・抽獎 ${c.lottery}%` : ""}・${c.once ? "限用一次" : "不限次數"}${c.usageCondition ? "・" + c.usageCondition : ""}` })),
-        el("td", { text:`${fmtYmd(c.start)} ～ ${fmtYmd(c.end)}` }),
-        el("td", {}, el("span", { class:"pill " + (c.status === "RUNNING" ? "unused" : c.status === "CLOSED" ? "used" : "expired"), text:CP_STATUS[c.status] || c.status })),
+        el("td", { class:"cp-t" }, el("b", { text:c.title }), el("span", { class:"hint", text:`${c.condition === "referral" ? "好友介紹・" : ""}${cpReward(c)}${c.lottery ? `・抽獎 ${c.lottery}%` : ""}・${c.once ? "限用一次" : "不限次數"}${c.usageCondition ? "・" + c.usageCondition : ""}` })),
+        el("td", { class:"cp-d", text:`${fmtYmd(c.start)} ～ ${fmtYmd(c.end)}` }),
+        el("td", { class:"cp-s" }, el("span", { class:"pill " + (c.status === "RUNNING" ? "unused" : c.status === "CLOSED" ? "used" : "expired"), text:CP_STATUS[c.status] || c.status })),
         el("td", { class:"act" }));
       if (c.status === "RUNNING" && c.condition === "referral") tr.lastChild.append(el("span", { class:"hint", text:"在官方帳號後台管理" }));
       else if (c.status === "RUNNING"){
@@ -1987,6 +1987,7 @@ function labelTables(){
   document.querySelectorAll("table.data").forEach(t => {
     const hs = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
     if (!hs.length) return;
+    t.classList.toggle("tiles", t.querySelectorAll("thead th.num").length >= 3);
     t.querySelectorAll("tbody tr").forEach(tr => {
       let i = 0;
       for (const td of tr.children){ if (!td.hasAttribute("data-label")) td.dataset.label = hs[i] || ""; i += +td.colSpan || 1; }

@@ -999,7 +999,7 @@ async function rmLoad(acct){
   $("rmAcct").value = rm.account.key;
   rmFormFrom(rm.account.settings);
   rmRenderAll();
-  wnLoad();
+  wnLoad(); lkLoad();
 }
 async function rmRefreshStatus(){
   const r = await api("GET", "/richmenu/" + rm.account.key + "?t=" + Date.now()).catch(() => null);
@@ -1318,6 +1318,58 @@ async function rmAction(path, body, busyText){
   }catch{ rmMsg("連線失敗，請稍後再試", "err"); return null; }
   finally{ rmSetBusy(false); }
 }
+
+/* ---------- 好友目前看到哪一個選單（停在第二頁的名單） ---------- */
+let lkTimer = null;
+function lkMsg(text, cls){ $("lkMsg").textContent = text || ""; $("lkMsg").className = "hint " + (cls || ""); }
+const lkTime = iso => iso ? new Date(iso).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "";
+async function lkLoad(){
+  clearTimeout(lkTimer);
+  const a = rm.account;
+  if (!a) return;
+  const r = await api("GET", `/richmenu/${a.key}/linked?t=${Date.now()}`).catch(() => null);
+  if (!r || !r.ok){ $("lkBody").replaceChildren(el("p", { class:"hint err", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
+  lkRender(r.linked);
+}
+function lkRender(L){
+  const box = $("lkBody");
+  if (!L){ box.replaceChildren(el("p", { class:"hint", text:"還沒有檢查過。按「重新檢查全部好友」開始。" })); return; }
+  if (L.pending){
+    box.replaceChildren(el("p", { class:"hint", text:`檢查中… ${L.done || 0} / ${L.total || "?"} 位` + (L.note ? "（稍後自動接著查）" : "") }));
+    lkTimer = setTimeout(lkLoad, 5000);
+    return;
+  }
+  const linked = L.menus.reduce((n, m) => n + m.n, 0);
+  const rows = [
+    ...L.menus.map(m => el("tr", {}, el("td", { text: m.label + (m.page2 ? "　⚠️ 會一直停在第二頁" : "") }), el("td", { class:"num", text: m.n }))),
+    el("tr", {}, el("td", { text:"看到所有人的預設選單" }), el("td", { class:"num", text: L.total - linked })),
+  ];
+  const stuck = L.users.filter(u => u.page2);
+  box.replaceChildren(
+    el("p", { class:"hint", text:`${lkTime(L.finishedAt)} 檢查了 ${L.total} 位好友` }),
+    el("table", { class:"data" }, el("thead", {}, el("tr", {}, el("th", { text:"打開聊天室時看到的選單" }), el("th", { class:"num", text:"人數" }))), el("tbody", {}, ...rows)),
+    el("h2", { text:`停在第二頁的好友（${stuck.length} 位）` }),
+    stuck.length
+      ? el("table", { class:"data" }, el("thead", {}, el("tr", {}, el("th", { text:"LINE 名稱" }), el("th", { text:"停在" }), el("th", { text:"LINE ID" }))),
+          el("tbody", {}, ...stuck.map(u => el("tr", {}, el("td", { text: u.name || "（讀不到名稱）" }), el("td", { text: u.label }), el("td", { class:"mono", text: u.id.slice(0, 6) + "…" + u.id.slice(-4) })))))
+      : el("p", { class:"hint ok", text:"沒有人停在第二頁 ✓" }),
+  );
+}
+$("lkScan").addEventListener("click", async () => {
+  const b = $("lkScan"); b.disabled = true; lkMsg("");
+  const r = await api("POST", `/richmenu/${rm.account.key}/linked`).catch(() => null);
+  b.disabled = false;
+  if (!r || !r.ok){ lkMsg("無法開始檢查：" + ((r && r.errors) || ["連線失敗"]).join("、"), "err"); return; }
+  lkRender(r.linked);
+});
+$("lkReset").addEventListener("click", async () => {
+  if (!confirm("要把現在停在第二頁的好友放回主選單嗎？（正在看第二頁的客人畫面會跳回主選單）")) return;
+  const b = $("lkReset"); b.disabled = true; lkMsg("處理中…");
+  const r = await api("POST", `/richmenu/${rm.account.key}/reset2`).catch(() => null);
+  b.disabled = false;
+  if (!r || !r.ok){ lkMsg("失敗：" + ((r && r.errors) || ["連線失敗"]).join("、"), "err"); return; }
+  lkMsg(!r.queued ? "這個帳號沒有開第二頁，不用處理。" : r.sent ? "已送出 ✓ 約 1 分鐘內生效，之後可以按「重新檢查」確認。" : "LINE 目前忙碌（每小時限 3 次），已排隊，下個整點自動送出。", r.queued && !r.sent ? "" : "ok");
+});
 
 /* ---------- 抽中客人的專屬選單 ---------- */
 let wn = null, wnForm = null;

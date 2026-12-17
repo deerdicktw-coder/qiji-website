@@ -540,6 +540,54 @@
   .wngrid.fold > .wnrow:not(.now):not(.miss){display:none}
   .wnrow.miss{border-color:#efc4c4}
   .wnmore{margin-top:10px}
+
+  /* =========================================================
+   * 手機版首頁（功能卡片）＋底部分頁列
+   * ========================================================= */
+  .bnav{display:none}
+  #tab-home{max-width:720px; margin:0 auto; padding-top:4px}
+  .hcard{background:var(--card); border-radius:18px; padding:16px 10px 8px; margin:10px 0 6px; box-shadow:0 4px 18px rgba(20,20,30,.05)}
+  .hcard h3, .hgrp{font-size:13.5px; color:var(--muted); font-weight:500; letter-spacing:.04em; margin:0 0 6px 8px}
+  .hgrp{margin:24px 0 10px 10px}
+  .hq{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px}
+  .hq button{display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 2px 12px; border:0; background:none; font:inherit; font-size:13px; font-weight:600; color:var(--ink); line-height:1.3; text-align:center; border-radius:12px; cursor:pointer}
+  .hq button:active{background:#f6f3f2}
+  .hq .qi{width:46px; height:46px; border-radius:12px; display:grid; place-items:center}
+  .hq svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+  .q-rose{background:#fbeef0; color:#c66f7d} .q-violet{background:#f0edfc; color:#7c6cd6} .q-amber{background:#fdf3e4; color:#d68a2e}
+  .q-teal{background:#e6f5f2; color:#3f9e92} .q-sky{background:#e7f3fb; color:#3d94c9} .q-green{background:#e9f6ea; color:#4a9f58}
+  .q-indigo{background:#eceffd; color:#5f72d6} .q-coral{background:#fdeeea; color:#d9694f}
+  .hitem{display:flex; align-items:center; gap:16px; width:100%; text-align:left; background:var(--card); border:0; border-radius:20px; padding:18px 16px; margin:0 0 12px; box-shadow:0 4px 18px rgba(20,20,30,.05); font:inherit; color:var(--ink); cursor:pointer}
+  .hitem:active{background:#faf8f7}
+  .hic{width:52px; height:52px; border-radius:15px; display:grid; place-items:center; flex:none; box-shadow:0 8px 16px -6px var(--sh)}
+  .hic svg{width:26px; height:26px; fill:none; stroke:#fff; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .htx{flex:1; min-width:0}
+  .htx b{display:block; font-size:17px; font-weight:700; letter-spacing:.01em}
+  .htx small{display:block; color:var(--muted); font-size:13.5px; margin-top:3px}
+  .hitem .chev{width:20px; height:20px; fill:none; stroke:#9a9ca1; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none}
+  .t-redeem{background:linear-gradient(145deg,#f0a0ab,#c96f7e); --sh:rgba(201,111,126,.6)}
+  .t-records{background:linear-gradient(145deg,#f7c987,#e79c45); --sh:rgba(231,156,69,.6)}
+  .t-settings{background:linear-gradient(145deg,#b3a6f5,#7f6fdc); --sh:rgba(127,111,220,.6)}
+  .t-richmenu{background:linear-gradient(145deg,#76cbbd,#3d9c90); --sh:rgba(61,156,144,.6)}
+  .t-crm{background:linear-gradient(145deg,#86d98f,#4bb05d); --sh:rgba(75,176,93,.6)}
+  .t-oastats{background:linear-gradient(145deg,#86cdee,#479fd3); --sh:rgba(71,159,211,.6)}
+  .t-members{background:linear-gradient(145deg,#9aabf5,#6579de); --sh:rgba(101,121,222,.6)}
+  @media (max-width:1023px){
+    :root{--bnh:62px}
+    body.bn{padding-bottom:calc(var(--bnh) + 96px + env(safe-area-inset-bottom))}
+    body.bn .bnav:not([hidden]){display:grid; grid-template-columns:repeat(5,1fr); position:fixed; left:0; right:0; bottom:0; z-index:22;
+      height:calc(var(--bnh) + env(safe-area-inset-bottom)); padding:4px 4px env(safe-area-inset-bottom);
+      background:rgba(255,255,255,.97); backdrop-filter:blur(10px); border-top:1px solid var(--border)}
+    .bnav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; background:none; font:inherit; font-size:11.5px; font-weight:600; color:#8b8e94; cursor:pointer; -webkit-tap-highlight-color:transparent}
+    .bnav svg{width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
+    .bnav button.on{color:var(--brand)}
+    .bnav button.on svg{fill:rgba(180,95,109,.14)}
+    body.bn .bar{bottom:calc(var(--bnh) + env(safe-area-inset-bottom)); padding-bottom:8px}
+    /* 右上角：頭像（點了打開側邊選單，可看到所有分頁與登出） */
+    body.bn header.top .menubtn{order:3; margin-left:auto; width:36px; height:36px; border-radius:50%; background:var(--brand-soft); border:0; color:var(--brand-ink); font-weight:700; font-size:15px}
+    body.bn header.top .menubtn svg{display:none}
+    body.bn header.top .menubtn::after{content:attr(data-av)}
+  }
 </style>
 </head>
 <body>
@@ -579,6 +627,7 @@
 </div>
 
 <main id="app" hidden>
+  <div id="tab-home" hidden></div>
   <div id="tab-redeem" hidden>
     <section class="redeem">
       <h2>核對兌換碼</h2>
@@ -1044,6 +1093,8 @@
   </div>
 </main>
 
+<nav class="bnav" id="bnav" aria-label="主要分頁" hidden></nav>
+
 <div class="bar" id="bar" hidden><div class="in">
   <div class="status" id="status">載入中…</div>
   <button class="btn plain" id="previewBtn">預覽</button>
@@ -1055,6 +1106,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=554f7191"></script>
+<script src="admin.js?v=d606fba6"></script>
 </body>
 </html>

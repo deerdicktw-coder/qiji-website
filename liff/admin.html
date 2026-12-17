@@ -825,6 +825,7 @@
         <button type="button" data-sub="sch">節慶排程</button>
         <button type="button" data-sub="p2">第二頁</button>
         <button type="button" data-sub="won" id="rmSubWon">抽獎客人專屬</button>
+        <button type="button" data-sub="linked">好友看到哪一頁</button>
         <button type="button" data-sub="lib">圖片庫</button>
         <button type="button" data-sub="log">紀錄</button>
       </nav>
@@ -917,6 +918,16 @@
         <div class="rmlib" id="rmLib"></div>
       </section>
 
+      <section data-sub="linked">
+        <h2>好友目前看到哪一個選單</h2>
+        <p class="hint">客人翻到第二頁後，LINE 會記住，下次打開聊天室還停在第二頁。每天凌晨 4 點會自動把停在第二頁的人放回主選單（抽中的客人回到他的專屬選單）；這裡可以隨時檢查、或立刻放回。</p>
+        <div class="rmacts">
+          <button class="btn secondary" id="lkScan" type="button">重新檢查全部好友（約 1 分鐘）</button>
+          <button class="btn plain" id="lkReset" type="button">立刻把停在第二頁的人放回主選單</button>
+        </div>
+        <p class="hint" id="lkMsg" style="margin:10px 0 0"></p>
+        <div id="lkBody"><p class="hint">載入中…</p></div>
+      </section>
       <section data-sub="log">
         <h2>切換紀錄</h2>
         <ul class="rmlog" id="rmLog"></ul>
@@ -1044,6 +1055,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=3cfae890"></script>
+<script src="admin.js?v=554f7191"></script>
 </body>
 </html>

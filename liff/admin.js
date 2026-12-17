@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1814,15 +1814,56 @@ function showTab(name){
   if (name === "richmenu" && !rmLoaded) rmLoad();
   if (name === "oastats" && !osLoaded) osInit();
   if (name === "crm" && !cmLoaded) cmInit();
-  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
 }
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
+/* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
+const HOME_DESC = { redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const ICO = {
+  home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
+  doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+  pause:'<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  img:'<rect x="4" y="5" width="16" height="14" rx="2"/><path d="m4 16 5-5 4 4 3-3 4 4"/><circle cx="15.5" cy="9.5" r="1.2"/>',
+};
+const svgOf = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+const tabSvg = t => document.querySelector(`#tabs button[data-tab="${t}"] svg`).outerHTML;
+const HOME_QUICK = [
+  ["redeem", null, "核對兌換碼", "q-rose"], ["settings", "prizes", "獎項與機率", "q-violet", ICO.pct], ["settings", "basic", "活動內容", "q-indigo", ICO.doc], ["settings", "more", "暫停・進階", "q-amber", ICO.pause],
+  ["richmenu", "sch", "節慶排程", "q-teal", ICO.cal], ["richmenu", "btns", "按鈕與連結", "q-sky", ICO.link], ["richmenu", "linked", "好友看到哪一頁", "q-green", ICO.eye], ["richmenu", "lib", "圖片庫", "q-coral", ICO.img],
+];
+const BNAV = [["home", "首頁"], ["redeem", "兌換碼"], ["records", "成效"], ["richmenu", "選單"], ["crm", "顧客"]];
+const SUBNAV = { settings:"setSub", richmenu:"rmSub" };
+function goTab(tab, sub){
+  showTab(tab);
+  if (sub && SUBNAV[tab]) subShow[SUBNAV[tab]](sub);
+  scrollTo(0, 0);
+}
+function buildHome(){
+  if (buildHome.done) return; buildHome.done = true;
+  let h = `<div class="hcard"><h3>常用</h3><div class="hq">` + HOME_QUICK.map(([t, sub, label, tint, ico]) =>
+    `<button type="button" data-tab="${t}"${sub ? ` data-sub="${sub}"` : ""}><span class="qi ${tint}">${ico ? svgOf(ico) : tabSvg(t)}</span>${label}</button>`).join("") + `</div></div>`;
+  for (const n of $("tabs").children){
+    if (n.classList.contains("grp")){ h += `<h3 class="hgrp">${esc(n.textContent)}</h3>`; continue; }
+    const t = n.dataset.tab; if (!t || n.hidden) continue;
+    h += `<button type="button" class="hitem" data-tab="${t}"><span class="hic t-${t}">${tabSvg(t)}</span><span class="htx"><b>${esc(TITLES[t][1])}</b><small>${esc(HOME_DESC[t] || "")}</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>`;
+  }
+  $("tab-home").innerHTML = h;
+  $("bnav").innerHTML = BNAV.map(([t, label]) => `<button type="button" data-tab="${t}">${t === "home" ? svgOf(ICO.home) : tabSvg(t)}<span>${label}</span></button>`).join("");
+}
+for (const id of ["tab-home", "bnav"]) $(id).addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (b) goTab(b.dataset.tab, b.dataset.sub);
+});
+
 /* ---------- 載入 ---------- */
 function gate(title, text, { code, btn, onClick } = {}){
-  $("gate").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("rmBar").hidden = true; $("tabs").hidden = true; $("menuBtn").hidden = true;
+  $("gate").hidden = false; $("app").hidden = true; $("bar").hidden = true; $("rmBar").hidden = true; $("tabs").hidden = true; $("menuBtn").hidden = true; $("bnav").hidden = true;
   $("crumb").textContent = "淇肌淨膚"; $("pageTitle").textContent = "LINE 管理中心"; $("headHint").textContent = "";
   $("gateTitle").textContent = title; $("gateText").textContent = text;
   $("gateCode").hidden = !code; $("gateCode").textContent = code || "";
@@ -1857,11 +1898,12 @@ async function boot(){
   $("gate").hidden = true; $("app").hidden = false;
   const nm = me.name || me.userId;
   $("who").innerHTML = `<span class="av">${esc([...nm][0] || "?")}</span><span class="nm"><b>${esc(nm)}</b><small>${me.isOwner ? "擁有者" : me.isAdmin ? "管理員" : "門市人員"}${DEV ? "・本機測試" : ""}${window.QIJI_CSP ? "・🛡️ 安全模式" : ""}</small></span>` + (DEV ? "" : `<a id="logout" role="button">登出</a>`);
-  $("menuBtn").hidden = false;
+  $("menuBtn").hidden = false; $("menuBtn").dataset.av = [...nm][0] || "?";
   if (!DEV) $("logout").onclick = () => { liff.logout(); location.reload(); };
 
   if (!me.isAdmin){ showTab("redeem"); openScanned(); return; }   // 門市人員只能核對兌換碼
   $("tabs").hidden = false; $("menuBtn").hidden = false;
+  buildHome(); $("bnav").hidden = false; document.body.classList.add("bn");
 
   try{
     const r = await api("GET", "/plans?t=" + Date.now());
@@ -1889,7 +1931,7 @@ async function boot(){
     dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty");
   }
 
-  showTab(location.hash.slice(1) || "settings");
+  showTab(location.hash.slice(1) || (matchMedia("(max-width:1023px)").matches ? "home" : "settings"));
   openScanned();
 }
 /* 下拉選單放大成兩行的格子：「名稱｜期間」上下分開顯示，長名稱不會被切掉。

@@ -1663,7 +1663,7 @@ async function cmRemLoad(){
   if (!r.candidates.length) $("cmRemList").replaceChildren(el("p", { class:"hint", text:`目前沒有 ${s.daysBefore} 天內到期、還沒兌換、也還沒提醒過的兌換碼。` }));
   else {
     $("cmRemList").replaceChildren(
-      el("table", { class:"cmtable" }, el("thead", {}, el("tr", {}, el("th", { text:"客人" }), el("th", { text:"獎項" }), el("th", { text:"兌換碼" }), el("th", { text:"到期日" }))),
+      el("table", { class:"data" }, el("thead", {}, el("tr", {}, el("th", { text:"客人" }), el("th", { text:"獎項" }), el("th", { text:"兌換碼" }), el("th", { text:"到期日" }))),
         el("tbody", {}, ...r.candidates.map(c => el("tr", {}, el("td", { text:c.name || "（沒有名稱）" }), el("td", { text:`${c.emoji} ${c.prize}` }), el("td", { text:c.code }), el("td", { text:c.deadline.replace(/-/g, "/") }))))),
       el("div", { class:"cmacts" }, cmBtn(`現在提醒這 ${r.candidates.length} 張`, "secondary", cmRemSend)));
   }
@@ -1836,7 +1836,7 @@ const svgOf = inner => `<svg viewBox="0 0 24 24" aria-hidden="true">${inner}</sv
 const tabSvg = t => document.querySelector(`#tabs button[data-tab="${t}"] svg`).outerHTML;
 const HOME_QUICK = [
   ["redeem", null, "核對兌換碼", "q-rose"], ["settings", "prizes", "獎項與機率", "q-violet", ICO.pct], ["settings", "basic", "活動內容", "q-indigo", ICO.doc], ["settings", "more", "暫停・進階", "q-amber", ICO.pause],
-  ["richmenu", "sch", "節慶排程", "q-teal", ICO.cal], ["richmenu", "btns", "按鈕與連結", "q-sky", ICO.link], ["richmenu", "linked", "好友看到哪一頁", "q-green", ICO.eye], ["richmenu", "lib", "圖片庫", "q-coral", ICO.img],
+  ["richmenu", "sch", "節慶排程", "q-teal", ICO.cal], ["richmenu", "btns", "按鈕與連結", "q-sky", ICO.link], ["richmenu", "linked", "好友看哪頁", "q-green", ICO.eye], ["richmenu", "lib", "圖片庫", "q-coral", ICO.img],
 ];
 const BNAV = [["home", "首頁"], ["redeem", "兌換碼"], ["records", "成效"], ["richmenu", "選單"], ["crm", "顧客"]];
 const SUBNAV = { settings:"setSub", richmenu:"rmSub" };
@@ -1981,6 +1981,20 @@ subTabs("setSub"); subTabs("rmSub");
 const topH = () => document.documentElement.style.setProperty("--toph", document.querySelector("header.top").offsetHeight + "px");
 addEventListener("resize", topH); topH();
 
+
+/* 手機把資料表排成卡片時，每格要知道自己的欄位名稱（從表頭抄過來） */
+function labelTables(){
+  document.querySelectorAll("table.data").forEach(t => {
+    const hs = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim());
+    if (!hs.length) return;
+    t.querySelectorAll("tbody tr").forEach(tr => {
+      let i = 0;
+      for (const td of tr.children){ if (!td.hasAttribute("data-label")) td.dataset.label = hs[i] || ""; i += +td.colSpan || 1; }
+    });
+  });
+}
+let labelQ = 0;
+new MutationObserver(() => { if (!labelQ) labelQ = requestAnimationFrame(() => { labelQ = 0; labelTables(); }); }).observe($("app"), { childList:true, subtree:true });
 
 boot();
 

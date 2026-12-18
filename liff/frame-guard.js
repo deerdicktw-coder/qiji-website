@@ -16,7 +16,7 @@ if (window.top !== window.self){ document.documentElement.className = "framed"; 
     "default-src 'self'",
     "script-src 'self' https://static.line-scdn.net",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: " + worker + " https://*.line-scdn.net",
+    "img-src 'self' data: blob: " + worker + " https://*.line-scdn.net https://storage.googleapis.com",
     "connect-src 'self' " + worker + " https://api.line.me https://*.line.me https://*.line-scdn.net",
     "frame-src https://*.line.me",
     "object-src 'none'",

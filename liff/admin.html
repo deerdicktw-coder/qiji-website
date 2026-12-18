@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<script src="frame-guard.js?v=ec7ffa5c"></script>
+<script src="frame-guard.js?v=548fcc8e"></script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <title>淇肌淨膚 LINE 管理中心</title>
 <style>
@@ -572,6 +572,8 @@
   .t-crm{background:linear-gradient(145deg,#86d98f,#4bb05d); --sh:rgba(75,176,93,.6)}
   .t-oastats{background:linear-gradient(145deg,#86cdee,#479fd3); --sh:rgba(71,159,211,.6)}
   .t-members{background:linear-gradient(145deg,#9aabf5,#6579de); --sh:rgba(101,121,222,.6)}
+  .t-slots{background:linear-gradient(145deg,#80d0ea,#3f9fcf); --sh:rgba(63,159,207,.6)}
+  .t-promo{background:linear-gradient(145deg,#f7c987,#e58b3f); --sh:rgba(229,139,63,.6)}
   @media (max-width:1023px){
     :root{--bnh:62px}
     body.bn{padding-bottom:calc(var(--bnh) + 96px + env(safe-area-inset-bottom))}
@@ -658,6 +660,20 @@
     .cptable td.act .btn{flex:1 1 0}
     .cptable td.act > .hint{margin:0; font-size:12.5px}
   }
+
+  /* 分享時段、優惠活動 */
+  .slimgwrap{margin:14px 0 4px; background:#f4efee; border-radius:12px; padding:10px; text-align:center}
+  .slimgwrap img{max-width:100%; max-height:560px; border-radius:8px; box-shadow:0 2px 10px rgba(20,20,30,.08)}
+  a.btn{display:inline-block; text-align:center; text-decoration:none}
+  .pushbox{display:grid; gap:12px}
+  .pushbox textarea{font:inherit; min-height:190px; width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; resize:vertical}
+  .pushbox .days{display:flex; flex-wrap:wrap; gap:6px}
+  .pushbox .days label{display:inline-flex; align-items:center; gap:4px; font-size:13px; background:#f6f2f1; border-radius:99px; padding:5px 10px; cursor:pointer}
+  .pushbox .days input{width:15px; height:15px}
+  .pmcard{display:flex; gap:14px; align-items:flex-start}
+  .pmcard img{width:120px; border-radius:10px; flex:none; object-fit:cover}
+  .pmcard .pmbody{white-space:pre-wrap; font-size:13.5px; color:var(--muted); margin-top:6px; max-height:9em; overflow:hidden}
+  @media (max-width:600px){ .pmcard{flex-direction:column} .pmcard img{width:100%} }
 </style>
 </head>
 <body>
@@ -673,6 +689,9 @@
     <button type="button" data-tab="richmenu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M9 5v14M15 5v14"/></svg><span>圖文選單</span></button>
     <button type="button" data-tab="crm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.7 2.7 2.4 3 5.2"/></svg><span>顧客名單與推播</span></button>
     <button type="button" data-tab="oastats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg><span>數據分析</span></button>
+    <div class="grp">獲客</div>
+    <button type="button" data-tab="slots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 14l2 2 4-4"/></svg><span>分享時段</span></button>
+    <button type="button" data-tab="promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/></svg><span>優惠活動</span></button>
     <div class="grp">系統</div>
     <button type="button" data-tab="members"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v5c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span>人員與權限</span></button>
   </nav>
@@ -698,6 +717,41 @@
 
 <main id="app" hidden>
   <div id="tab-home" hidden></div>
+
+  <div id="tab-slots" hidden>
+    <section>
+      <h2>空檔月曆圖</h2>
+      <p class="hint" id="slInfo">讀取空檔中…</p>
+      <div class="grid">
+        <label class="f">期間<select id="slDays"><option value="7">未來 1 週</option><option value="14" selected>未來 2 週</option><option value="21">未來 3 週（全部）</option></select></label>
+        <label class="f">圖片標題<input id="slTitle" maxlength="20" value="近期可預約時段"></label>
+      </div>
+      <div class="slimgwrap"><img id="slImg" alt="空檔月曆圖預覽"></div>
+      <div class="rmacts stack">
+        <a class="btn primary" id="slDown" download="淇肌淨膚-空檔.png">下載圖片</a>
+        <button class="btn plain" id="slCopy" type="button">複製文字版（貼到 IG、FB 說明）</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">手機上如果按下載沒反應：長按上面的圖片 →「儲存圖片」。</p>
+    </section>
+    <section>
+      <h2>用 LINE 通知老客人</h2>
+      <p class="hint">選要通知的名單，把空檔用 LINE 傳給他們。每傳給 1 個人算 1 則訊息額度。同一天同樣內容重按不會重複發送。</p>
+      <div class="pushbox" id="slPush"></div>
+    </section>
+  </div>
+
+  <div id="tab-promo" hidden>
+    <section>
+      <h2>網站上的優惠</h2>
+      <p class="hint">官網的優惠橫幅和「本月活動」頁，會自動抓 MyFreeTime 店家頁的置頂公告（每小時更新）。要換優惠，請到 MyFreeTime 後台改置頂公告。</p>
+      <div id="pmNow"><p class="hint">讀取中…</p></div>
+    </section>
+    <section>
+      <h2>用 LINE 宣傳這個優惠</h2>
+      <p class="hint">把優惠傳給選好的名單。也可以先到「顧客名單與推播」建立 LINE 優惠券，客人領了券到店出示就好。</p>
+      <div class="pushbox" id="pmPush"></div>
+    </section>
+  </div>
   <div id="tab-redeem" hidden>
     <section class="redeem">
       <h2>核對兌換碼</h2>
@@ -1176,6 +1230,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=6cdc4036"></script>
+<script src="admin.js?v=4b357b29"></script>
 </body>
 </html>

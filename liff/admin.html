@@ -574,6 +574,38 @@
   .t-members{background:linear-gradient(145deg,#9aabf5,#6579de); --sh:rgba(101,121,222,.6)}
   .t-slots{background:linear-gradient(145deg,#80d0ea,#3f9fcf); --sh:rgba(63,159,207,.6)}
   .t-promo{background:linear-gradient(145deg,#f7c987,#e58b3f); --sh:rgba(229,139,63,.6)}
+  .t-bcast{background:linear-gradient(145deg,#4fd08a,#14a06a); --sh:rgba(20,160,106,.6)}
+  .bctop{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px}
+  .bctop .hint{margin:0}
+  .bcrow{display:flex; width:100%; align-items:center; gap:10px; padding:16px; border:1px solid var(--hairline); border-radius:14px; background:#fff; font:inherit; cursor:pointer; text-align:left}
+  .bcrow b{font-size:16px; white-space:nowrap}
+  .bcrow span{flex:1; color:var(--muted); font-size:13px; text-align:right; overflow-wrap:anywhere}
+  .bcrow i{font-style:normal; color:var(--muted); font-size:20px}
+  .bcpanel{border:1px solid var(--hairline); border-radius:14px; margin-top:10px; padding:6px 14px 14px}
+  .bcpanel h3{font-size:13px; color:var(--muted); font-weight:500; margin:14px 0 8px}
+  .bcpick{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--hairline); cursor:pointer}
+  .bcpick:last-child{border-bottom:0}
+  .bcpick input{margin-top:4px}
+  .bcpick small{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+  .bcchips{display:flex; flex-wrap:wrap; gap:6px}
+  .bcchips button{font:inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:#fff; cursor:pointer}
+  .bcchips button.on{background:var(--brand,#bd6875); border-color:var(--brand,#bd6875); color:#fff}
+  .bcsel{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .bcsel select{min-width:0}
+  .bcsub{padding-left:26px}
+  .bcsub[hidden]{display:none}
+  .bcnew{display:block; width:100%; padding:14px; border:1px dashed var(--border); border-radius:999px; background:#fff; color:#5b6fd6; font:inherit; font-weight:600; cursor:pointer}
+  .bcadd{display:flex; gap:8px; justify-content:center; margin-bottom:10px}
+  .bcmsg{border:1px solid var(--hairline); border-radius:12px; padding:10px 12px; margin-bottom:10px; display:grid; gap:8px}
+  .bcmsg .hd{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:var(--muted)}
+  .bcmsg textarea{font:inherit; width:100%; min-height:110px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; resize:vertical}
+  .bcmsg img{max-width:100%; max-height:260px; border-radius:8px; justify-self:start}
+  .bcopt{display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:8px 0}
+  .bcacts{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px}
+  .bcacts .btn{flex:1 1 140px}
+  .bcitem{border:1px solid var(--hairline); border-radius:12px; padding:10px 12px; margin-bottom:8px; display:grid; gap:4px; font-size:13px}
+  .bcitem .sum{color:var(--muted); overflow-wrap:anywhere}
+  .bcitem .top{display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap}
   .t-aiqa{background:linear-gradient(145deg,#b6a4f0,#7c63d8); --sh:rgba(124,99,216,.6)}
   .t-lineai{background:linear-gradient(145deg,#7fd8a4,#2fae6a); --sh:rgba(47,174,106,.6)}
   @media (max-width:1023px){
@@ -726,6 +758,7 @@
     <div class="grp">獲客</div>
     <button type="button" data-tab="slots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 14l2 2 4-4"/></svg><span>分享時段</span></button>
     <button type="button" data-tab="promo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.6"/></svg><span>優惠活動</span></button>
+    <button type="button" data-tab="bcast"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l6 4V6L6 10z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>LINE 群發</span></button>
     <button type="button" data-tab="lineai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg><span>LINE AI 客服</span></button>
     <button type="button" data-tab="aiqa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.4M12 14.5h.01"/></svg><span>問題整理</span></button>
     <div class="grp">系統</div>
@@ -805,6 +838,37 @@
     <section>
       <h2>AI 自動回覆</h2>
       <div id="laAi"><p class="hint">讀取中…</p></div>
+    </section>
+  </div>
+  <div id="tab-bcast" hidden>
+    <section>
+      <div class="bctop"><select id="bcAcct"><option value="main">正式帳號（@026xbaov）</option><option value="test">測試帳號（@413hkjwm）</option></select>
+        <div id="bcQuota" class="hint">讀取中…</div></div>
+      <button type="button" class="bcrow" id="bcTgtBtn"><b>篩選客人</b><span id="bcTgtSum">所有好友</span><i aria-hidden="true">›</i></button>
+      <div id="bcTgt" class="bcpanel" hidden></div>
+    </section>
+    <section>
+      <h2>群發內容</h2>
+      <p class="hint">一次最多 5 則（文字、圖片、優惠券），客人會依序收到。每位客人算 1 則額度（不管幾則內容）。</p>
+      <div id="bcMsgs"></div>
+      <div id="bcAddMenu" class="bcadd" hidden>
+        <button type="button" class="btn sm plain" data-add="text">文字</button><button type="button" class="btn sm plain" data-add="image">圖片</button><button type="button" class="btn sm plain" data-add="coupon">優惠券</button>
+      </div>
+      <button type="button" class="bcnew" id="bcAdd">＋ 新增群發內容</button>
+    </section>
+    <section>
+      <h2>發送設定</h2>
+      <div class="bcopt"><label><input type="radio" name="bcWhen" value="now" checked> 立即發送</label><label><input type="radio" name="bcWhen" value="later"> 指定時間</label><input type="datetime-local" id="bcAt" hidden></div>
+      <label class="bcopt"><input type="checkbox" id="bcNotify" checked> 傳送時跳出通知（取消勾選＝靜音送達，不打擾客人）</label>
+      <div class="bcacts"><button type="button" class="btn plain" id="bcTest">先傳給我自己測試</button><button type="button" class="btn primary" id="bcSend">發送</button></div>
+      <p id="bcNote" class="hint"></p>
+    </section>
+    <section>
+      <h2>排程中</h2>
+      <div id="bcJobs"><p class="hint">讀取中…</p></div>
+      <h2 style="margin-top:22px">發送紀錄</h2>
+      <p class="hint">開封數、點擊數可以在 LINE 官方帳號後台「分析 → 訊息」查看。</p>
+      <div id="bcHist"><p class="hint">讀取中…</p></div>
     </section>
   </div>
   <div id="tab-aiqa" hidden>
@@ -1299,6 +1363,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=64e2c763"></script>
+<script src="admin.js?v=c6fecd5f"></script>
 </body>
 </html>

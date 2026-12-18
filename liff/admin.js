@@ -2133,7 +2133,7 @@ function laRender(){
     el("label", { class:"lasw" }, on, "開啟 AI 自動回覆"),
     main && w.state !== "ai" ? el("p", { class:"hint", style:"margin:6px 0 0", text:"提醒：要先在上面切換成「轉送＋AI」，AI 小幫手才收得到訊息。" }) : null,
     modes, hours,
-    el("p", { class:"hint", style:"margin:10px 0 0", text:"客人傳「找老師」，AI 會轉給你並停 6 小時；客人傳「小幫手」可以叫回 AI。像電話、驗證碼的訊息 AI 不回。" + (s.updatedAt ? `　上次修改：${s.updatedBy || ""} ${new Date(s.updatedAt).toLocaleString("zh-TW")}` : "") }),
+    el("p", { class:"hint", style:"margin:10px 0 0", text:"客人傳「找老師」，AI 會轉給你並停 6 小時；客人傳「小幫手」可以叫回 AI。MyFreeTime 會自動處理的事（改期取消、定金、預約確認提醒、生日、術後狀況），以及客人回「好的、收到、謝謝」、引用 MyFreeTime 通知的回覆，AI 都不回，留給 MyFreeTime 和你。像電話、驗證碼的訊息也不回。" + (s.updatedAt ? `　上次修改：${s.updatedBy || ""} ${new Date(s.updatedAt).toLocaleString("zh-TW")}` : "") }),
     el("div", { class:"laacts" }, saveBtn));
 }
 const laSet = (host, ...kids) => host.replaceChildren(...kids.filter(k => k != null && k !== false));

@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1816,6 +1816,7 @@ function showTab(name){
   if (name === "crm" && !cmLoaded) cmInit();
   if (name === "slots" && !slLoaded) slInit();
   if (name === "promo" && !pmLoaded) pmInit();
+  if (name === "lineai" && !laLoaded) laInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1823,7 +1824,7 @@ function showTab(name){
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
-const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
 const ICO = {
   home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
@@ -2056,6 +2057,109 @@ async function pmInit(){
   const def = on ? `【${b.title}】${period ? "\n活動期間 " + period : ""}\n\n${body.length > 600 ? body.slice(0, 600) + "…" : body}\n\n👉 活動詳情：${PROMO_URL}\n👉 線上預約：${BOOK_URL}`
                  : `【優惠活動】\n（在這裡寫優惠內容與期間）\n\n👉 線上預約：${BOOK_URL}`;
   pushPanel($("pmPush"), "promo", { defaultText: () => def });
+}
+
+/* ---------- LINE AI 客服 ---------- */
+let laLoaded = false, laData = null;
+const LA_EV = { message:"訊息", follow:"加好友", unfollow:"封鎖", postback:"按選單", join:"加入群組", leave:"離開群組", accountLink:"帳號綁定", memberJoined:"加入群組", memberLeft:"離開群組", videoPlayComplete:"看完影片", beacon:"Beacon" };
+const LA_MODES = [
+  ["offhours", "只在下班時間回（建議）", "營業時間由你自己回，下班和公休日才由 AI 回覆，不會跟你搶著回。"],
+  ["all", "全天都回", "回覆最快。你手動回覆時 AI 也可能跟著回，客人傳「找老師」AI 就會停 6 小時。"],
+  ["faq", "只回常見問題", "只回答知識庫裡有標準答案的問題（營業時間、價格、位置…），其他都留給你。"],
+];
+const laAcct = () => $("laAcct").value;
+async function laInit(){
+  laLoaded = true;
+  $("laAcct").onchange = laRender;
+  const r = await cmCall("GET", "/lineai?t=" + Date.now());
+  if (!r.ok){ ["laHook","laFwd","laAi"].forEach(id => $(id).replaceChildren(el("p", { class:"hint err", text:"讀取失敗：" + (r.errors || []).join("、") }))); laLoaded = false; return; }
+  laData = r.overview; laRender();
+}
+function laNote(host, text, cls = "hint"){ const p = host.querySelector(".lanote") || host.appendChild(el("p", { class:"lanote " + cls })); p.className = "lanote " + cls; p.textContent = text; }
+function laRender(){
+  const a = laAcct(), d = laData && laData[a];
+  if (!d) return;
+  const main = a === "main", w = d.webhook || {};
+  /* 客人訊息送到哪裡 */
+  const hook = $("laHook");
+  const st = {
+    ai: ["pill live", main ? "轉送＋AI 運作中" : "送到 AI 小幫手", main ? "客人的訊息先到 AI 小幫手，再原封不動轉給 MyFreeTime。MyFreeTime 的預約通知、綁定都照常運作。" : "測試帳號的訊息會送到 AI 小幫手。"],
+    original: ["pill off", "只送到 MyFreeTime", "目前是原本的設定：客人的訊息只送到 MyFreeTime，AI 小幫手收不到。"],
+    other: ["pill expired", "送到其他地方", `Webhook 指向 ${w.host || "未知網址"}，不是記錄中的 MyFreeTime 網址。如果 MyFreeTime 換了網址，要先更新轉送網址才能切換。`],
+    none: ["pill expired", "沒有設定", "LINE 沒有設定 Webhook 網址。"],
+    unknown: ["pill expired", "讀不到", "讀不到目前的 Webhook 設定" + (w.note ? `（${w.note}）` : "") + "。"],
+  }[w.state] || ["pill expired", "讀不到", ""];
+  const acts = el("div", { class:"laacts" });
+  if (main && w.state === "original") acts.append(laBtn("切換成「轉送＋AI」", "primary", laSwitch("ai")));
+  if (main && w.state === "ai") acts.append(laBtn("還原給 MyFreeTime", "danger", laSwitch("original")));
+  if (d.configured && d.configured.forward) acts.append(laBtn(main ? "跟 MyFreeTime 連線測試" : "轉送連線測試", "plain", laHandshake));
+  const miss = d.configured ? Object.entries({ secret:"Channel secret", token:"token", forward:"轉送網址" }).filter(([k]) => !d.configured[k]).map(([, v]) => v) : [];
+  laSet(hook, 
+    el("div", { class:"lahook" }, el("span", { class:st[0], text:st[1] }), w.state === "ai" || w.state === "original" ? el("small", { class:"hint", style:"margin:0", text:w.active === false ? "（Webhook 沒有開啟）" : "" }) : null),
+    el("p", { class:"hint", style:"margin:0", text:st[2] }),
+    miss.length ? el("p", { class:"hint err", text:"還缺：" + miss.join("、") + "（用 wrangler secret put 設定）" }) : null,
+    main ? null : el("p", { class:"hint", text:"測試帳號的 Webhook 網址在 LINE Developers 設定。" }),
+    acts);
+  /* 轉送狀況 */
+  const f = d.last24h || { ok:0, fail:0 };
+  const list = el("ul", { class:"lalist" }, ...(d.recent || []).map(x => el("li", {},
+    el("span", { text:new Date(x.at).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) + "　" + ((x.events || []).length ? x.events.map(e => LA_EV[e] || e).join("、") : "連線測試") }),
+    el("span", { class:x.ok ? "hint ok" : "hint err", style:"margin:0", text:(x.ok ? "✓ 成功" : `✗ 失敗（${x.status || x.error || "?"}）`) + (x.attempts > 1 ? `・試了 ${x.attempts} 次` : "") }))));
+  laSet($("laFwd"), 
+    d.forwardHost ? el("div", { class:"lanum" }, el("div", {}, el("b", { text:String(f.ok) }), el("small", { text:"轉送成功" })), el("div", {}, el("b", { text:String(f.fail), style:f.fail ? "color:var(--danger)" : "" }), el("small", { text:"轉送失敗" })))
+      : el("p", { class:"hint", text:"這個帳號沒有設定轉送。" }),
+    d.forwardHost ? el("p", { class:"hint", text:`轉送到 ${main ? "MyFreeTime" : "測試用的假 MyFreeTime"}（${d.forwardHost}）。失敗會自動重試 3 次。` + (main && w.state !== "ai" ? "切換成「轉送＋AI」之後才會開始轉送。" : "") }) : null,
+    (d.recent || []).length ? list : null);
+  /* AI 自動回覆 */
+  const s = d.settings || {};
+  const on = el("input", { type:"checkbox" }); on.checked = !!s.ai;
+  const modes = el("div", { class:"lamodes" }, ...LA_MODES.map(([v, t, h]) => { const i = el("input", { type:"radio", name:"laMode", value:v }); i.checked = s.mode === v; return el("label", {}, i, el("span", {}, el("b", { text:t }), el("small", { text:h }))); }));
+  const open = el("input", { type:"time", value:s.open || "10:00", step:"900" }), close = el("input", { type:"time", value:s.close || "20:00", step:"900" });
+  const days = el("div", { class:"pushbox" }, el("div", { class:"days" }, ..."日一二三四五六".split("").map((c, i) => { const x = el("input", { type:"checkbox", value:String(i) }); x.checked = (s.closed || []).includes(i); return el("label", {}, x, "週" + c); })));
+  const hours = el("div", {}, el("p", { class:"hint", style:"margin:4px 0 0", text:"營業時間（這段時間 AI 不回）" }), el("div", { class:"lahours" }, open, el("span", { text:"到" }), close),
+    el("p", { class:"hint", style:"margin:0 0 6px", text:"公休日（整天都由 AI 回）" }), days);
+  const syncHours = () => { hours.hidden = (modes.querySelector("input:checked") || {}).value !== "offhours"; };
+  modes.addEventListener("change", syncHours); syncHours();
+  const saveBtn = laBtn("儲存", "primary", async () => {
+    const body = { ai:on.checked, mode:(modes.querySelector("input:checked") || {}).value || "offhours", open:open.value, close:close.value, closed:[...days.querySelectorAll("input:checked")].map(x => +x.value) };
+    if (body.ai && main && !confirm(`確定要在正式帳號打開 AI 自動回覆？\n回覆時段：${LA_MODES.find(m => m[0] === body.mode)[1]}`)) return;
+    saveBtn.disabled = true; laNote($("laAi"), "儲存中…");
+    const r = await cmCall("PUT", `/lineai/${a}/settings`, body);
+    saveBtn.disabled = false;
+    if (!r.ok){ laNote($("laAi"), "儲存失敗：" + (r.errors || []).join("、"), "hint err"); return; }
+    laData = r.overview; laRender(); laNote($("laAi"), "已儲存 ✓ 約 1 分鐘內生效", "hint ok");
+  });
+  laSet($("laAi"), 
+    el("label", { class:"lasw" }, on, "開啟 AI 自動回覆"),
+    main && w.state !== "ai" ? el("p", { class:"hint", style:"margin:6px 0 0", text:"提醒：要先在上面切換成「轉送＋AI」，AI 小幫手才收得到訊息。" }) : null,
+    modes, hours,
+    el("p", { class:"hint", style:"margin:10px 0 0", text:"客人傳「找老師」，AI 會轉給你並停 6 小時；客人傳「小幫手」可以叫回 AI。像電話、驗證碼的訊息 AI 不回。" + (s.updatedAt ? `　上次修改：${s.updatedBy || ""} ${new Date(s.updatedAt).toLocaleString("zh-TW")}` : "") }),
+    el("div", { class:"laacts" }, saveBtn));
+}
+const laSet = (host, ...kids) => host.replaceChildren(...kids.filter(k => k != null && k !== false));
+function laBtn(text, kind, onClick){ const b = el("button", { type:"button", class:"btn sm " + kind, text }); b.onclick = onClick; return b; }
+function laSwitch(target){
+  return async () => {
+    const msg = target === "ai"
+      ? "切換成「轉送＋AI」？\n\n・客人的訊息會先到 AI 小幫手，再原封不動轉給 MyFreeTime\n・會先自動做一次 MyFreeTime 連線測試，沒通過就不切換\n・AI 要另外在下面打開才會回覆\n・有任何問題，按「還原給 MyFreeTime」就恢復原狀"
+      : "還原給 MyFreeTime？\n\n客人的訊息會改回只送到 MyFreeTime，AI 小幫手就收不到了。";
+    if (!confirm(msg)) return;
+    laNote($("laHook"), "處理中…");
+    const r = await cmCall("POST", "/lineai/main/webhook", { target });
+    if (!r.ok){ laNote($("laHook"), "沒有切換：" + (r.errors || []).join("、"), "hint err"); return; }
+    laData = r.overview; laRender();
+    const t = r.result && r.result.test;
+    laNote($("laHook"), target === "ai" ? `已切換 ✓ ${t ? (t.success ? "LINE 測試送達、MyFreeTime 也收到了。" : `LINE 測試結果：${t.statusCode}`) : ""}請用手機傳一則訊息給官方帳號，確認 MyFreeTime 後台有收到。` : "已還原給 MyFreeTime ✓", "hint ok");
+  };
+}
+async function laHandshake(){
+  laNote($("laHook"), "測試中…");
+  const r = await cmCall("POST", `/lineai/${laAcct()}/handshake`);
+  const x = r.result || {};
+  if (!r.ok) laNote($("laHook"), "測試失敗：" + (r.errors || []).join("、"), "hint err");
+  else if (x.error === "too_soon") laNote($("laHook"), "剛剛才測過，請 1 分鐘後再試。", "hint err");
+  else if (x.error) laNote($("laHook"), "設定不完整：" + (x.missing || [x.error]).join("、"), "hint err");
+  else laNote($("laHook"), x.ok ? `MyFreeTime 正常回應 ✓（${x.status}，${(x.ms / 1000).toFixed(1)} 秒）這只是空的測試請求，不含任何客人資料。` : `MyFreeTime 沒有正常回應（${x.status || x.error}）`, x.ok ? "hint ok" : "hint err");
 }
 
 /* ---------- 載入 ---------- */

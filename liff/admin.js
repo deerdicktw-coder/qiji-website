@@ -1793,7 +1793,7 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", chats:"看每位客人和 AI、老師的完整對話；可以匯入 LINE 後台下載的聊天記錄。", bcast:"挑選客人、編排內容，一次發 LINE 訊息給好友；可以先傳給自己看、也可以排定時間。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", chats:"看每位客人和 AI、老師的完整對話（回覆標記錯了可以點一下改）；可以匯入 LINE 後台下載的聊天記錄。", bcast:"挑選客人、編排內容，一次發 LINE 訊息給好友；可以先傳給自己看、也可以排定時間。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
 const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], bcast:["獲客","LINE 群發"], chats:["獲客","對話紀錄"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
@@ -2208,8 +2208,20 @@ async function chOpen(c){
   r.messages.forEach((m, i) => {
     const d = new Date(m.t).toLocaleDateString("zh-TW", { month:"long", day:"numeric", weekday:"short" });
     if (d !== day){ day = d; out.push(el("div", { class:"chday", text:d })); }
-    const who = { c:"", ai:"AI 小幫手・", o:"老師・", sys:"" }[m.r] || "";
-    const b = el("div", { class:"chb " + m.r, text:m.x }, el("small", { text:who + new Date(m.t).toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" }) }));
+    const tm = new Date(m.t).toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" });
+    const b = el("div", { class:"chb " + m.r, text:m.x });
+    if (["o", "ai", "n"].includes(m.r)){
+      // 官方帳號的回覆：LINE 後台匯出的分不出是誰發的，可以自己改
+      const role = el("select", { class:"chrole", "aria-label":"這則是誰發的" }, ...[["o", "老師"], ["ai", "AI 小幫手"], ["n", "系統通知"]].map(([v, t]) => el("option", { value:v, text:t })));
+      role.value = m.r;
+      role.onchange = async () => {
+        role.disabled = true;
+        const r2 = await cmCall("POST", `/lineai/${chAcct()}/chats/${c.id}/role`, { t:m.t, x:m.x, r:role.value });
+        if (!r2.ok){ alert("改不了：" + (r2.errors || []).join("、")); role.value = m.r; role.disabled = false; return; }
+        await chOpen(c);
+      };
+      b.append(el("small", {}, role, "・" + tm));
+    } else b.append(el("small", { text:tm }));
     if (m.r === "o"){
       const q = [...r.messages.slice(0, i)].reverse().find(x => x.r === "c");
       const add = laBtn("加入 AI 補充問答", "plain kb", () => { add.remove(); b.after(chKbForm(q ? q.x : "", m.x)); });

@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", bcast:"挑選客人、編排內容，一次發 LINE 訊息給好友；可以先傳給自己看、也可以排定時間。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], bcast:["獲客","LINE 群發"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1818,6 +1818,7 @@ function showTab(name){
   if (name === "promo" && !pmLoaded) pmInit();
   if (name === "lineai" && !laLoaded) laInit();
   if (name === "aiqa" && !qaLoaded) qaInit();
+  if (name === "bcast" && !bcLoaded) bcInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1825,7 +1826,7 @@ function showTab(name){
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
-const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", aiqa:"客人問過的問題，寫回答教 AI", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", aiqa:"客人問過的問題，寫回答教 AI", bcast:"挑客人、發 LINE 訊息、排程", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
 const ICO = {
   home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
@@ -2165,6 +2166,192 @@ async function laHandshake(){
   else if (x.error === "too_soon") laNote($("laHook"), "剛剛才測過，請 1 分鐘後再試。", "hint err");
   else if (x.error) laNote($("laHook"), "設定不完整：" + (x.missing || [x.error]).join("、"), "hint err");
   else laNote($("laHook"), x.ok ? `MyFreeTime 正常回應 ✓（${x.status}，${(x.ms / 1000).toFixed(1)} 秒）這只是空的測試請求，不含任何客人資料。` : `MyFreeTime 沒有正常回應（${x.status || x.error}）`, x.ok ? "hint ok" : "hint err");
+}
+
+/* ---------- LINE 群發 ---------- */
+let bcLoaded = false, bcData = null, bcMsgs = [];
+let bcTarget = { type:"all" }, bcFilter = { gender:"", ageFrom:"", ageTo:"", areas:[], periodFrom:"", periodTo:"" }, bcTag = "";
+const bcAcct = () => $("bcAcct").value;
+const BC_TPL = {
+  "優惠活動": "【淇肌淨膚｜{月}月限定優惠】\n\n✨ 臉部撥筋　原價 ○○○ → 優惠價 ○○○\n✨ 活動期間：即日起～{月}/○○\n\n名額有限，想預約請直接回覆這則訊息，或點選單「立即預約」喔！",
+  "空檔通知": "【這週還有空檔】\n\n○/○（○）14:00、16:00\n○/○（○）11:00\n\n想要的話直接回覆時間就幫你保留喔 💕",
+  "節慶問候": "🎄 淇肌淨膚祝你佳節愉快！\n\n謝謝這一年來的支持，新的一年也讓我們陪你好好照顧肌膚 ✨",
+  "回訪邀請": "好久不見～最近肌膚狀況還好嗎？\n\n換季容易乾癢、冒痘，歡迎回來讓老師幫你看看 😊\n想預約直接回覆這則訊息就可以了！",
+};
+const bcFmt = t => new Date(t).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" });
+async function bcInit(){
+  bcLoaded = true;
+  $("bcAcct").onchange = () => { bcTag = ""; if (bcTarget.type === "tag") bcTarget = { type:"all" }; bcLoad(); };
+  $("bcTgtBtn").onclick = () => { $("bcTgt").hidden = !$("bcTgt").hidden; };
+  $("bcAdd").onclick = () => { $("bcAddMenu").hidden = !$("bcAddMenu").hidden; };
+  $("bcAddMenu").querySelectorAll("button").forEach(b => b.onclick = () => bcAddMsg(b.dataset.add));
+  document.querySelectorAll('input[name="bcWhen"]').forEach(r => r.onchange = () => { $("bcAt").hidden = bcWhen() !== "later"; });
+  $("bcTest").onclick = () => bcSend(true);
+  $("bcSend").onclick = () => bcSend(false);
+  bcAddMsg("text");
+  await bcLoad();
+}
+const bcWhen = () => document.querySelector('input[name="bcWhen"]:checked').value;
+async function bcLoad(){
+  const r = await cmCall("GET", `/bc/${bcAcct()}?t=` + Date.now());
+  if (!r.ok){ $("bcQuota").textContent = "讀取失敗：" + (r.errors || []).join("、"); $("bcQuota").className = "hint err"; bcLoaded = false; return; }
+  bcData = r;
+  const q = r.quota, f = r.followers;
+  $("bcQuota").className = "hint";
+  $("bcQuota").textContent = (q.limited ? `本月額度剩 ${q.left} 則（共 ${q.limit}）` : "本月額度：不限則數") + (f ? `・可收到群發的好友約 ${f.reach} 人` : "");
+  bcRenderTarget(); bcRenderMsgs(); bcRenderLists();
+}
+function bcRenderTarget(){
+  const d = bcData, o = d.options;
+  const pick = (type, title, sub, extra) => {
+    const r = el("input", { type:"radio", name:"bcTgtType", value:type }); r.checked = bcTarget.type === type;
+    r.onchange = () => { bcTarget = { type }; bcRenderTarget(); };
+    const row = el("label", { class:"bcpick" }, r, el("div", {}, el("b", { text:title }), el("small", { text:sub })));
+    return [row, extra ? (extra.hidden = bcTarget.type !== type, extra) : null];
+  };
+  const chips = (items, isOn, toggle) => el("div", { class:"bcchips" }, ...items.map(([v, t]) => { const b = el("button", { type:"button", text:t, class:isOn(v) ? "on" : "" }); b.onclick = () => { toggle(v); bcRenderTarget(); }; return b; }));
+  const sel = (val, opts, set) => { const s = el("select", {}, ...opts.map(([v, t]) => el("option", { value:v, text:t }))); s.value = val; s.onchange = () => { set(s.value); bcSum(); }; return s; };
+  const F = bcFilter, ageOpt = [["", "不限"], ...o.ages.map(a => [String(a), a + " 歲"])], perOpt = [["", "不限"], ...Object.entries(o.periods)];
+  const areas = Object.entries(o.areas), main4 = areas.slice(0, 4);
+  const more = el("details", {}, el("summary", { class:"hint", text:"更多地區" }), chips(areas.slice(4), v => F.areas.includes(v), v => { F.areas = F.areas.includes(v) ? F.areas.filter(x => x !== v) : [...F.areas, v]; }));
+  if (F.areas.some(a => !main4.some(([k]) => k === a))) more.open = true;
+  const filterBox = el("div", { class:"bcsub" },
+    el("h3", { text:"性別" }), chips([["", "不限"], ["female", "女性"], ["male", "男性"]], v => F.gender === v, v => { F.gender = v; }),
+    el("h3", { text:"年齡範圍" }), el("div", { class:"bcsel" }, sel(F.ageFrom, ageOpt, v => F.ageFrom = v), el("span", { text:"到" }), sel(F.ageTo, ageOpt, v => F.ageTo = v), el("span", { class:"hint", text:"（不含）" })),
+    el("h3", { text:"地區" }), chips(main4, v => F.areas.includes(v), v => { F.areas = F.areas.includes(v) ? F.areas.filter(x => x !== v) : [...F.areas, v]; }), more,
+    el("h3", { text:"加好友多久" }), el("div", { class:"bcsel" }, el("span", { text:"超過" }), sel(F.periodFrom, perOpt, v => F.periodFrom = v), el("span", { text:"未滿" }), sel(F.periodTo, perOpt, v => F.periodTo = v)),
+    el("p", { class:"hint", text:"性別、年齡、地區是 LINE 依使用者資料推估的（約 3 天前的資料），不是預約紀錄。符合的人要 100 人以上 LINE 才會送；額度不夠會整批不送，不會只送一半。" }));
+  const tagBox = el("div", { class:"bcsub" }, ...d.tags.map(t => {
+    const r = el("input", { type:"radio", name:"bcTag", value:t.kind }); r.checked = bcTag === t.kind; r.disabled = !t.count;
+    r.onchange = () => { bcTag = t.kind; bcSum(); };
+    return el("label", { class:"bcpick" }, r, el("div", {}, el("span", { text:t.label }), el("small", { text:t.error ? t.error : `${t.count} 人` })));
+  }), el("p", { class:"hint", text:"「傳過訊息的客人」從 12/18 開始記錄，之後會越來越多。" }));
+  const f = d.followers;
+  laSet($("bcTgt"),
+    ...pick("all", "所有好友", f ? `約 ${f.reach} 人（已扣掉封鎖的人）` : "所有沒封鎖的好友"),
+    ...pick("filter", "依 LINE 資料篩選", "性別、年齡、地區、加好友多久", filterBox),
+    ...pick("tag", "我們的名單", "最近傳過訊息的客人、抽獎活動名單", tagBox));
+  bcSum();
+}
+function bcTargetBody(){
+  if (bcTarget.type === "filter"){ const F = bcFilter; return { type:"filter", gender:F.gender ? [F.gender] : [], ageFrom:+F.ageFrom || 0, ageTo:+F.ageTo || 0, areas:F.areas, periodFrom:+F.periodFrom || 0, periodTo:+F.periodTo || 0 }; }
+  if (bcTarget.type === "tag") return { type:"tag", kind:bcTag };
+  return { type:"all" };
+}
+function bcSum(){
+  let t = "所有好友";
+  if (bcTarget.type === "tag"){ const g = bcData.tags.find(x => x.kind === bcTag); t = g ? `${g.label}（${g.count} 人）` : "請選名單"; }
+  if (bcTarget.type === "filter"){
+    const F = bcFilter, o = bcData.options, p = [];
+    if (F.gender) p.push(F.gender === "female" ? "女性" : "男性");
+    if (F.ageFrom || F.ageTo) p.push(F.ageFrom && F.ageTo ? `${F.ageFrom}～${F.ageTo - 1} 歲` : F.ageFrom ? `${F.ageFrom} 歲以上` : `未滿 ${F.ageTo} 歲`);
+    if (F.areas.length) p.push(F.areas.map(a => o.areas[a]).join("、"));
+    if (F.periodFrom || F.periodTo) p.push("加好友" + (F.periodFrom ? "超過" + o.periods[F.periodFrom] : "") + (F.periodTo ? "未滿" + o.periods[F.periodTo] : ""));
+    t = p.length ? p.join("・") : "請選篩選條件";
+  }
+  $("bcTgtSum").textContent = t;
+}
+function bcAddMsg(type){
+  if (bcMsgs.length >= 5){ alert("一次最多 5 則內容"); return; }
+  bcMsgs.push(type === "text" ? { type, text:"" } : type === "image" ? { type, id:"", src:"" } : { type, id:"" });
+  $("bcAddMenu").hidden = true;
+  bcRenderMsgs();
+}
+async function bcPickImage(m, input, note){
+  const file = input.files[0]; if (!file) return;
+  note.className = "hint"; note.textContent = "處理中…";
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    let q = .9, data = c.toDataURL("image/jpeg", q);
+    while (data.length * .75 > 950 * 1024 && q > .4){ q -= .1; data = c.toDataURL("image/jpeg", q); }
+    const r = await cmCall("POST", "/bc/image", { data });
+    if (!r.ok) throw new Error((r.errors || []).join("、"));
+    m.id = r.id; m.src = data; bcRenderMsgs();
+  } catch (e){ note.className = "hint err"; note.textContent = "圖片上傳失敗：" + e.message; }
+}
+function bcRenderMsgs(){
+  const coupons = bcData ? bcData.coupons : [];
+  laSet($("bcMsgs"), ...bcMsgs.map((m, i) => {
+    const del = laBtn("刪除", "plain", () => { bcMsgs.splice(i, 1); bcRenderMsgs(); });
+    const up = i ? laBtn("上移", "plain", () => { [bcMsgs[i - 1], bcMsgs[i]] = [bcMsgs[i], bcMsgs[i - 1]]; bcRenderMsgs(); }) : null;
+    const hd = el("div", { class:"hd" }, el("span", { text:`第 ${i + 1} 則・${{ text:"文字", image:"圖片", coupon:"優惠券" }[m.type]}` }), el("span", {}, up, " ", del));
+    if (m.type === "text"){
+      const ta = el("textarea", { maxlength:"2000", placeholder:"輸入要傳給客人的訊息…（可以放網址）" }); ta.value = m.text;
+      const cnt = el("span", { class:"hint", text:`${m.text.length}/2000` });
+      ta.oninput = () => { m.text = ta.value; cnt.textContent = `${ta.value.length}/2000`; };
+      const tpl = el("select", {}, el("option", { value:"", text:"套用範本…" }), ...Object.keys(BC_TPL).map(k => el("option", { value:k, text:k })));
+      tpl.onchange = () => { if (!tpl.value) return; if (m.text && !confirm("用範本取代目前的文字？")) { tpl.value = ""; return; } m.text = BC_TPL[tpl.value].replaceAll("{月}", new Date().getMonth() + 1); bcRenderMsgs(); };
+      return el("div", { class:"bcmsg" }, hd, ta, el("div", { class:"hd" }, tpl, cnt));
+    }
+    if (m.type === "image"){
+      const note = el("span", { class:"hint", text:"JPG／PNG，會自動縮成適合 LINE 的大小" });
+      const inp = el("input", { type:"file", accept:"image/jpeg,image/png" }); inp.onchange = () => bcPickImage(m, inp, note);
+      return el("div", { class:"bcmsg" }, hd, m.src ? el("img", { src:m.src, alt:"群發圖片" }) : null, inp, note);
+    }
+    const s = el("select", {}, el("option", { value:"", text:coupons.length ? "選擇優惠券…" : "目前沒有進行中的優惠券" }), ...coupons.map(c => el("option", { value:c.id, text:c.title })));
+    s.value = m.id; s.onchange = () => { m.id = s.value; };
+    return el("div", { class:"bcmsg" }, hd, s, el("span", { class:"hint", text:"優惠券在「LINE 官方帳號 → 優惠券」建立。" }));
+  }));
+  $("bcAdd").hidden = bcMsgs.length >= 5;
+}
+function bcBody(){
+  const messages = bcMsgs.map(m => m.type === "text" ? { type:"text", text:m.text } : { type:m.type, id:m.id });
+  const body = { target:bcTargetBody(), messages, notify:$("bcNotify").checked };
+  if (bcWhen() === "later"){
+    if (!$("bcAt").value) throw new Error("請選擇發送時間");
+    body.at = new Date($("bcAt").value).toISOString();
+  }
+  return body;
+}
+async function bcSend(test){
+  const note = $("bcNote");
+  let body;
+  try { body = bcBody(); } catch (e){ note.className = "hint err"; note.textContent = e.message; return; }
+  if (bcTarget.type === "tag" && !bcTag){ note.className = "hint err"; note.textContent = "請在「篩選客人 → 我們的名單」選一份名單"; return; }
+  const btns = [$("bcTest"), $("bcSend")]; btns.forEach(b => b.disabled = true);
+  note.className = "hint"; note.textContent = test ? "傳送中…" : "計算人數中…";
+  try {
+    if (test){
+      const r = await cmCall("POST", `/bc/${bcAcct()}/send`, { ...body, test:true, at:undefined });
+      if (!r.ok) throw new Error((r.errors || []).join("、"));
+      note.className = "hint ok"; note.textContent = "已傳到你的 LINE，請打開看看效果（用掉 1 則額度）";
+      return;
+    }
+    const d = await cmCall("POST", `/bc/${bcAcct()}/send`, { ...body, dry:true });
+    if (!d.ok) throw new Error((d.errors || []).join("、"));
+    const who = d.count == null ? "符合條件的好友（人數 LINE 送出後才會知道）" : `約 ${d.count} 人`;
+    const when = body.at ? `\n發送時間：${bcFmt(body.at)}` : "\n發送時間：立即";
+    const quota = d.quotaLeft == null ? "" : `\n本月額度剩 ${d.quotaLeft} 則`;
+    if (!confirm(`確定要群發嗎？\n\n對象：${d.label}\n人數：${who}${quota}${when}\n內容：${d.summary}\n\n送出後就收不回來了。`)){ note.textContent = ""; return; }
+    note.textContent = "發送中…";
+    const r = await cmCall("POST", `/bc/${bcAcct()}/send`, body);
+    if (!r.ok) throw new Error((r.errors || []).join("、"));
+    note.className = "hint ok";
+    note.textContent = r.scheduled ? `已排程，${bcFmt(r.sendAt)} 會自動發送` : r.status === "sending" ? "LINE 已收到，正在發送中（下面的紀錄會更新人數）" : "已送出 ✓";
+    await bcLoad();
+  } catch (e){ note.className = "hint err"; note.textContent = "沒有送出：" + e.message; }
+  finally { btns.forEach(b => b.disabled = false); }
+}
+function bcRenderLists(){
+  const d = bcData;
+  laSet($("bcJobs"), d.jobs.length ? null : el("p", { class:"hint", text:"沒有排程中的群發。" }), ...d.jobs.map(j => el("div", { class:"bcitem" },
+    el("div", { class:"top" }, el("b", { text:bcFmt(j.sendAt) + " 發送" }), laBtn("取消排程", "danger", async () => {
+      if (!confirm("取消這筆排程？")) return;
+      const r = await cmCall("DELETE", `/bc/${bcAcct()}/jobs/${j.id}`);
+      if (!r.ok) alert((r.errors || []).join("、")); await bcLoad();
+    })),
+    el("span", { text:j.label }), el("span", { class:"sum", text:j.summary }))));
+  const ST = { sent:["已送出", "done"], sending:["發送中", "ai"], failed:["失敗", "ft"] };
+  laSet($("bcHist"), d.history.length ? null : el("p", { class:"hint", text:"還沒有發送紀錄。" }), ...d.history.map(h => {
+    const [t, cls] = ST[h.status] || [h.status, ""];
+    return el("div", { class:"bcitem" },
+      el("div", { class:"top" }, el("b", { text:bcFmt(h.at) }), el("span", { class:"pill " + cls, text:t + (h.count != null ? `・${h.count} 人` : "") })),
+      el("span", { text:h.label + (h.notify === false ? "（靜音）" : "") + (h.by ? `・${h.by}` : "") }),
+      el("span", { class:"sum", text:h.summary }), h.error ? el("span", { class:"hint err", text:h.error }) : null);
+  }));
 }
 
 /* ---------- 問題整理（客人問題＋補充問答） ---------- */

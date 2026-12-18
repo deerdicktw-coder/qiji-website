@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1817,6 +1817,7 @@ function showTab(name){
   if (name === "slots" && !slLoaded) slInit();
   if (name === "promo" && !pmLoaded) pmInit();
   if (name === "lineai" && !laLoaded) laInit();
+  if (name === "aiqa" && !qaLoaded) qaInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1824,7 +1825,7 @@ function showTab(name){
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
-const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", aiqa:"客人問過的問題，寫回答教 AI", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
 const ICO = {
   home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
@@ -2137,7 +2138,7 @@ function laRender(){
     el("label", { class:"lasw" }, on, "開啟 AI 自動回覆"),
     main && w.state !== "ai" ? el("p", { class:"hint", style:"margin:6px 0 0", text:"提醒：要先在上面切換成「轉送＋AI」，AI 小幫手才收得到訊息。" }) : null,
     modes, hours,
-    el("p", { class:"hint", style:"margin:10px 0 0", text:"客人傳「找老師」，AI 會轉給你並停 6 小時；客人傳「小幫手」可以叫回 AI。MyFreeTime 會自動處理的事（改期取消、定金、預約確認提醒、生日、術後狀況），以及客人回「好的、收到、謝謝」、引用 MyFreeTime 通知的回覆，AI 都不回，留給 MyFreeTime 和你。像電話、驗證碼的訊息也不回。" + (s.updatedAt ? `　上次修改：${s.updatedBy || ""} ${new Date(s.updatedAt).toLocaleString("zh-TW")}` : "") }),
+    el("p", { class:"hint", style:"margin:10px 0 0", text:"AI 只回答服務、價格、營業時間、空檔，以及你在「問題整理」寫的回答；其他問題或不確定的，會回「轉給老師」並停 6 小時，讓你接手。客人傳「找老師」也一樣；客人傳「小幫手」可以叫回 AI。MyFreeTime 會自動處理的事（改期取消、定金、預約確認提醒、生日、術後狀況），以及客人回「好的、收到、謝謝」、引用 MyFreeTime 通知的回覆，AI 都不回，留給 MyFreeTime 和你。像電話、驗證碼的訊息也不回。" + (s.updatedAt ? `　上次修改：${s.updatedBy || ""} ${new Date(s.updatedAt).toLocaleString("zh-TW")}` : "") }),
     el("div", { class:"laacts" }, saveBtn));
 }
 const laSet = (host, ...kids) => host.replaceChildren(...kids.filter(k => k != null && k !== false));
@@ -2164,6 +2165,81 @@ async function laHandshake(){
   else if (x.error === "too_soon") laNote($("laHook"), "剛剛才測過，請 1 分鐘後再試。", "hint err");
   else if (x.error) laNote($("laHook"), "設定不完整：" + (x.missing || [x.error]).join("、"), "hint err");
   else laNote($("laHook"), x.ok ? `MyFreeTime 正常回應 ✓（${x.status}，${(x.ms / 1000).toFixed(1)} 秒）這只是空的測試請求，不含任何客人資料。` : `MyFreeTime 沒有正常回應（${x.status || x.error}）`, x.ok ? "hint ok" : "hint err");
+}
+
+/* ---------- 問題整理（客人問題＋補充問答） ---------- */
+let qaLoaded = false, qaData = null, qaFilter = "todo";
+const qaAcct = () => $("qaAcct").value;
+const qaTime = t => new Date(t).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" });
+async function qaInit(){
+  qaLoaded = true;
+  $("qaAcct").onchange = qaLoad;
+  $("qaFilter").querySelectorAll("button").forEach(b => b.onclick = () => { qaFilter = b.dataset.f; $("qaFilter").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); qaRender(); });
+  await qaLoad();
+}
+async function qaLoad(){
+  const r = await cmCall("GET", `/lineai/${qaAcct()}/questions?t=` + Date.now());
+  if (!r.ok){ laSet($("qaList"), el("p", { class:"hint err", text:"讀取失敗：" + (r.errors || []).join("、") })); qaLoaded = false; return; }
+  qaData = r; qaRender();
+}
+function qaRender(){
+  if (!qaData) return;
+  const all = qaData.questions || [];
+  const pick = { todo: q => !q.answer && !q.ignored, done: q => !!q.answer, ignored: q => q.ignored && !q.answer, all: () => true }[qaFilter];
+  const list = all.filter(pick).sort((a, b) => qaFilter === "todo" ? (b.n - a.n) || (b.last - a.last) : b.last - a.last);
+  const counts = { todo: all.filter(q => !q.answer && !q.ignored).length, done: all.filter(q => q.answer).length };
+  $("qaFilter").querySelector('[data-f="todo"]').textContent = `還沒整理（${counts.todo}）`;
+  $("qaFilter").querySelector('[data-f="done"]').textContent = `已寫回答（${counts.done}）`;
+  laSet($("qaList"), list.length ? null : el("p", { class:"hint", text:{ todo:"目前沒有要整理的問題 👍", done:"還沒有寫過回答。", ignored:"沒有忽略的問題。", all:"還沒有收集到問題。客人在 LINE 問問題後會出現在這裡。" }[qaFilter] }), ...list.slice(0, 100).map(qaCard));
+  qaRenderKb();
+}
+function qaCard(q){
+  const ta = el("textarea", { placeholder:"寫下你會怎麼回答這個問題…", maxlength:"1500" }); ta.value = q.answer ? q.answer.a : "";
+  const note = el("span", { class:"hint" });
+  const save = laBtn(q.answer ? "更新回答" : "儲存回答", "primary", async () => {
+    if (!ta.value.trim()){ note.className = "hint err"; note.textContent = "請先寫回答"; return; }
+    save.disabled = true; note.className = "hint"; note.textContent = "儲存中…";
+    const r = await cmCall("PUT", `/lineai/${qaAcct()}/questions/answer`, { key:q.key, a:ta.value.trim() });
+    save.disabled = false;
+    if (!r.ok){ note.className = "hint err"; note.textContent = "儲存失敗：" + (r.errors || []).join("、"); return; }
+    qaData = r; qaRender();
+  });
+  const ign = laBtn(q.ignored ? "取消忽略" : "忽略", "plain", async () => {
+    const r = await cmCall("POST", `/lineai/${qaAcct()}/questions/ignore`, { key:q.key, ignored:!q.ignored });
+    if (r.ok){ qaData = r; qaRender(); }
+  });
+  return el("div", { class:"qacard" },
+    el("div", { class:"qq", text:q.q }),
+    el("div", { class:"qm" },
+      el("span", { text:`${q.n} 次・${q.people} 人・最後 ${qaTime(q.last)}` }),
+      q.answer ? el("span", { class:"pill done", text:"已寫回答" }) : null,
+      q.topic ? el("span", { class:"pill ft", text:"MyFreeTime 處理：" + q.topic }) : el("span", { class:"pill ai", text:q.ai ? "AI 有回覆" : "AI 沒回覆" }),
+      q.faq ? el("span", { text:"相關常見問題：" + q.faq }) : null),
+    ta, el("div", { class:"acts" }, save, ign, note));
+}
+function qaRenderKb(){
+  const kb = (qaData && qaData.kb) || [];
+  const form = (it) => {
+    const q = el("input", { placeholder:"問題，例如：可以帶小孩嗎？", maxlength:"300" }); q.value = it ? it.q : "";
+    const a = el("textarea", { placeholder:"你的標準回答", maxlength:"1500" }); a.value = it ? it.a : "";
+    const note = el("span", { class:"hint" });
+    const save = laBtn(it ? "儲存修改" : "新增", "primary", async () => {
+      save.disabled = true; note.className = "hint"; note.textContent = "儲存中…";
+      const r = await cmCall("PUT", `/lineai/kb/${it ? it.id : "new"}`, { q:q.value.trim(), a:a.value.trim() });
+      save.disabled = false;
+      if (!r.ok){ note.className = "hint err"; note.textContent = "儲存失敗：" + (r.errors || []).join("、"); return; }
+      await qaLoad();
+    });
+    const del = it ? laBtn("刪除", "danger", async () => {
+      if (!confirm(`刪除這筆回答？\n\n${it.q}\n\n刪除後 AI 就不會再照這個說法回答。`)) return;
+      const r = await cmCall("DELETE", `/lineai/kb/${it.id}`);
+      if (!r.ok){ note.className = "hint err"; note.textContent = "刪除失敗：" + (r.errors || []).join("、"); return; }
+      await qaLoad();
+    }) : null;
+    return el("div", { class:"qacard" }, q, a, el("div", { class:"acts" }, save, del, note,
+      it ? el("span", { class:"hint", text:`${it.by || ""} ${qaTime(it.at)}` }) : null));
+  };
+  laSet($("qaKb"), ...kb.map(form), el("p", { class:"hint", style:"margin:14px 0 6px", text:"新增一筆" }), form(null));
 }
 
 /* ---------- 載入 ---------- */

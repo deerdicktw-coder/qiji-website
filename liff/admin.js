@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", bcast:"挑選客人、編排內容，一次發 LINE 訊息給好友；可以先傳給自己看、也可以排定時間。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], bcast:["獲客","LINE 群發"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", lineai:"LINE 聊天室的 AI 小幫手：開關、回覆時段，以及轉送給 MyFreeTime 的狀況。", aiqa:"整理客人在 LINE 問過的問題，寫下你的標準回答，AI 就會照你的說法回。", chats:"看每位客人和 AI、老師的完整對話；可以匯入 LINE 後台下載的聊天記錄。", bcast:"挑選客人、編排內容，一次發 LINE 訊息給好友；可以先傳給自己看、也可以排定時間。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], lineai:["獲客","LINE AI 客服"], aiqa:["獲客","問題整理"], bcast:["獲客","LINE 群發"], chats:["獲客","對話紀錄"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1819,6 +1819,7 @@ function showTab(name){
   if (name === "lineai" && !laLoaded) laInit();
   if (name === "aiqa" && !qaLoaded) qaInit();
   if (name === "bcast" && !bcLoaded) bcInit();
+  if (name === "chats" && !chLoaded) chInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1826,7 +1827,7 @@ function showTab(name){
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
-const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", aiqa:"客人問過的問題，寫回答教 AI", bcast:"挑客人、發 LINE 訊息、排程", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", lineai:"AI 自動回覆客人、轉送狀況", aiqa:"客人問過的問題，寫回答教 AI", bcast:"挑客人、發 LINE 訊息、排程", chats:"客人和 AI、老師的對話", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
 const ICO = {
   home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
@@ -2166,6 +2167,152 @@ async function laHandshake(){
   else if (x.error === "too_soon") laNote($("laHook"), "剛剛才測過，請 1 分鐘後再試。", "hint err");
   else if (x.error) laNote($("laHook"), "設定不完整：" + (x.missing || [x.error]).join("、"), "hint err");
   else laNote($("laHook"), x.ok ? `MyFreeTime 正常回應 ✓（${x.status}，${(x.ms / 1000).toFixed(1)} 秒）這只是空的測試請求，不含任何客人資料。` : `MyFreeTime 沒有正常回應（${x.status || x.error}）`, x.ok ? "hint ok" : "hint err");
+}
+
+/* ---------- 對話紀錄 ---------- */
+let chLoaded = false, chList = [], chCur = null, chParsed = null;
+const chAcct = () => $("chAcct").value;
+const chTime = t => { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" }) : `${d.getMonth() + 1}/${d.getDate()}`; };
+async function chInit(){
+  chLoaded = true;
+  $("chAcct").onchange = () => { chShowList(); chLoad(); };
+  $("chSearch").oninput = chRenderList;
+  $("chBack").onclick = chShowList;
+  $("chFile").onchange = chReadFile;
+  await chLoad();
+}
+async function chLoad(){
+  const r = await cmCall("GET", `/lineai/${chAcct()}/chats?t=` + Date.now());
+  if (!r.ok){ laSet($("chUsers"), el("p", { class:"hint err", text:"讀取失敗：" + (r.errors || []).join("、") })); chLoaded = false; return; }
+  chList = r.chats; chRenderList();
+  if (chParsed) chRenderImport();
+}
+function chRenderList(){
+  const q = $("chSearch").value.trim().toLowerCase();
+  const list = chList.filter(c => !q || (c.name + " " + c.preview).toLowerCase().includes(q));
+  laSet($("chUsers"), list.length ? null : el("p", { class:"hint", text:chList.length ? "找不到符合的客人。" : "還沒有對話紀錄。客人傳訊息給官方帳號後就會出現。" }),
+    ...list.slice(0, 300).map(c => { const b = el("button", { type:"button", class:"chuser" },
+      el("span", { class:"av", text:(c.name || "?").slice(0, 1) }),
+      el("span", { class:"mid" }, el("b", { text:(c.name || "（沒有名字）") + (c.imported ? "・匯入" : "") }), el("span", { text:c.preview })),
+      el("time", { text:c.last ? chTime(c.last) : "" }));
+      b.onclick = () => chOpen(c); return b; }));
+}
+function chShowList(){ $("chView").hidden = true; $("chList").hidden = false; chCur = null; }
+async function chOpen(c){
+  chCur = c; $("chList").hidden = true; $("chView").hidden = false; $("chName").textContent = c.name || "（沒有名字）";
+  laSet($("chMsgs"), el("p", { class:"hint", text:"讀取中…" }));
+  window.scrollTo(0, 0);
+  const r = await cmCall("GET", `/lineai/${chAcct()}/chats/${c.id}?t=` + Date.now());
+  if (!r.ok){ laSet($("chMsgs"), el("p", { class:"hint err", text:(r.errors || []).join("、") })); return; }
+  const out = []; let day = "";
+  r.messages.forEach((m, i) => {
+    const d = new Date(m.t).toLocaleDateString("zh-TW", { month:"long", day:"numeric", weekday:"short" });
+    if (d !== day){ day = d; out.push(el("div", { class:"chday", text:d })); }
+    const who = { c:"", ai:"AI 小幫手・", o:"老師・", sys:"" }[m.r] || "";
+    const b = el("div", { class:"chb " + m.r, text:m.x }, el("small", { text:who + new Date(m.t).toLocaleTimeString("zh-TW", { hour:"2-digit", minute:"2-digit" }) }));
+    if (m.r === "o"){
+      const q = [...r.messages.slice(0, i)].reverse().find(x => x.r === "c");
+      const add = laBtn("加入 AI 補充問答", "plain kb", () => { add.remove(); b.after(chKbForm(q ? q.x : "", m.x)); });
+      b.append(add);
+    }
+    out.push(b);
+  });
+  laSet($("chMsgs"), out.length ? null : el("p", { class:"hint", text:"沒有訊息。" }), ...out);
+}
+function chKbForm(q0, a0){
+  const q = el("input", { maxlength:"300" }); q.value = q0;
+  const a = el("textarea", { maxlength:"1500" }); a.value = a0;
+  const note = el("span", { class:"hint", text:"可以先修改成通用的問法和回答（拿掉客人個人資料）再儲存。" });
+  const box = el("div", { class:"chkb" }, el("b", { text:"加入 AI 補充問答" }), q, a);
+  const save = laBtn("儲存", "primary", async () => {
+    save.disabled = true;
+    const r = await cmCall("PUT", "/lineai/kb/new", { q:q.value.trim(), a:a.value.trim() });
+    save.disabled = false;
+    if (!r.ok){ note.className = "hint err"; note.textContent = "儲存失敗：" + (r.errors || []).join("、"); return; }
+    qaLoaded = false;
+    laSet(box, el("span", { class:"hint ok", text:"已加入，AI 之後會照這個說法回答（可到「問題整理」修改）。" }));
+  });
+  box.append(el("div", { class:"acts" }, save, laBtn("取消", "plain", () => box.remove()), note));
+  return box;
+}
+
+/* CSV：LINE 後台下載的聊天記錄。欄位名稱不固定，用關鍵字找 */
+function chCsv(text){
+  const rows = []; let row = [], cell = "", q = false;
+  text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ","){ row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r"){ if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+function chDate(d, t){
+  let s = `${d || ""} ${t || ""}`.trim().replace(/[年月]/g, "/").replace(/日/g, " ").replace(/-/g, "/");
+  let pm = /下午|PM/i.test(s), am = /上午|AM/i.test(s);
+  s = s.replace(/上午|下午|AM|PM|\(.*?\)|（.*?）|星期.|週./gi, " ");
+  const m = s.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (!m) return NaN;
+  let h = +m[4]; if (pm && h < 12) h += 12; if (am && h === 12) h = 0;
+  return new Date(+m[1], m[2] - 1, +m[3], h, +m[5], +(m[6] || 0)).getTime();
+}
+function chParse(text){
+  const rows = chCsv(text).filter(r => r.some(c => c.trim()));
+  const hi = rows.findIndex(r => r.some(c => /內容|content|message|訊息/i.test(c)) && r.some(c => /日期|時間|date|time/i.test(c)));
+  if (hi < 0) throw new Error("看不懂這個檔案的格式（找不到「內容」「日期」欄位）");
+  const H = rows[hi].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
+  const ci = col(/內容|content|message|訊息/i), di = col(/日期|date/i), ti = H.findIndex((c, i) => i !== di && /時間|time/i.test(c));
+  const typ = col(/類型|type/i), nm = col(/名稱|name|傳送者$|sender$/i);
+  let acctName = "";
+  for (const r of rows.slice(0, hi)) if (/帳號|account/i.test(r[0] || "")) acctName = (r[1] || "").trim();
+  const out = []; const names = {};
+  for (const r of rows.slice(hi + 1)){
+    const x = (r[ci] || "").trim(); if (!x) continue;
+    const t = chDate(r[di], ti >= 0 ? r[ti] : ""); if (!Number.isFinite(t)) continue;
+    const ty = typ >= 0 ? (r[typ] || "") : "", who = nm >= 0 ? (r[nm] || "").trim() : "";
+    let role = /user|用戶|使用者|客|customer/i.test(ty) ? "c" : /account|帳號|官方|manager|管理|bot/i.test(ty) ? "o" : (acctName && who === acctName ? "o" : "c");
+    if (role === "c" && who) names[who] = (names[who] || 0) + 1;
+    out.push({ t, r:role, x:x.slice(0, 2000) });
+  }
+  if (!out.length) throw new Error("檔案裡沒有讀得到的訊息");
+  const name = Object.entries(names).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  return { rows:out, name };
+}
+async function chReadFile(){
+  const f = $("chFile").files[0]; if (!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    let text = new TextDecoder("utf-8").decode(buf);
+    if (text.includes("\uFFFD")) text = new TextDecoder("big5").decode(buf);
+    chParsed = chParse(text);
+  } catch (e){ chParsed = null; laSet($("chImp"), el("p", { class:"hint err", text:e.message })); return; }
+  chRenderImport();
+}
+function chRenderImport(){
+  const p = chParsed, ts = p.rows.map(r => r.t), fmt = t => new Date(t).toLocaleDateString("zh-TW");
+  const c = p.rows.filter(r => r.r === "c").length;
+  const sel = el("select", {}, el("option", { value:"", text:`新增一位客人「${p.name || "匯入的客人"}」` }),
+    ...chList.filter(x => !x.imported || true).map(x => el("option", { value:x.id, text:`合併到：${x.name || "（沒有名字）"}` })));
+  const hit = chList.find(x => x.name && x.name === p.name); if (hit) sel.value = hit.id;
+  if (chCur && !hit) sel.value = chCur.id;
+  const note = el("span", { class:"hint" });
+  const go = laBtn("匯入", "primary", async () => {
+    go.disabled = true; note.className = "hint"; note.textContent = "匯入中…";
+    const r = await cmCall("POST", `/lineai/${chAcct()}/chats/import`, { id:sel.value || undefined, name:p.name, rows:p.rows });
+    go.disabled = false;
+    if (!r.ok){ note.className = "hint err"; note.textContent = "匯入失敗：" + (r.errors || []).join("、"); return; }
+    chParsed = null; $("chFile").value = "";
+    laSet($("chImp"), el("p", { class:"hint ok", text:`匯入完成：新增 ${r.added} 則${r.skipped ? `，${r.skipped} 則已經有了` : ""}${r.old ? `，${r.old} 則超過 180 天略過` : ""}` }));
+    await chLoad();
+    const c2 = chList.find(x => x.id === r.id); if (c2) chOpen(c2);
+  });
+  laSet($("chImp"),
+    el("p", { class:"hint", text:`讀到 ${p.rows.length} 則（客人 ${c} 則、官方帳號 ${p.rows.length - c} 則），${fmt(Math.min(...ts))}～${fmt(Math.max(...ts))}` }),
+    el("p", { class:"hint", text:"第一則：" + p.rows[0].x.slice(0, 50) }), sel, el("div", { class:"acts" }, go, note));
 }
 
 /* ---------- LINE 群發 ---------- */

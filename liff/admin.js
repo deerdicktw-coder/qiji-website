@@ -2114,14 +2114,18 @@ function laRender(){
   const s = d.settings || {};
   const on = el("input", { type:"checkbox" }); on.checked = !!s.ai;
   const modes = el("div", { class:"lamodes" }, ...LA_MODES.map(([v, t, h]) => { const i = el("input", { type:"radio", name:"laMode", value:v }); i.checked = s.mode === v; return el("label", {}, i, el("span", {}, el("b", { text:t }), el("small", { text:h }))); }));
-  const open = el("input", { type:"time", value:s.open || "10:00", step:"900" }), close = el("input", { type:"time", value:s.close || "20:00", step:"900" });
+  const tm = v => el("input", { type:"time", value:v, step:"900" });
+  const open = tm(s.open || "10:00"), close = tm(s.close || "22:00");
+  const wkOpen = tm(s.wkOpen || s.open || "10:00"), wkClose = tm(s.wkClose || s.close || "18:00");
   const days = el("div", { class:"pushbox" }, el("div", { class:"days" }, ..."日一二三四五六".split("").map((c, i) => { const x = el("input", { type:"checkbox", value:String(i) }); x.checked = (s.closed || []).includes(i); return el("label", {}, x, "週" + c); })));
-  const hours = el("div", {}, el("p", { class:"hint", style:"margin:4px 0 0", text:"營業時間（這段時間 AI 不回）" }), el("div", { class:"lahours" }, open, el("span", { text:"到" }), close),
+  const hours = el("div", {}, el("p", { class:"hint", style:"margin:4px 0 0", text:"營業時間（這段時間 AI 不回）" }),
+    el("div", { class:"lahours" }, el("b", { class:"lawk", text:"平日（週一～五）" }), open, el("span", { text:"到" }), close),
+    el("div", { class:"lahours" }, el("b", { class:"lawk", text:"週末（週六、日）" }), wkOpen, el("span", { text:"到" }), wkClose),
     el("p", { class:"hint", style:"margin:0 0 6px", text:"公休日（整天都由 AI 回）" }), days);
   const syncHours = () => { hours.hidden = (modes.querySelector("input:checked") || {}).value !== "offhours"; };
   modes.addEventListener("change", syncHours); syncHours();
   const saveBtn = laBtn("儲存", "primary", async () => {
-    const body = { ai:on.checked, mode:(modes.querySelector("input:checked") || {}).value || "offhours", open:open.value, close:close.value, closed:[...days.querySelectorAll("input:checked")].map(x => +x.value) };
+    const body = { ai:on.checked, mode:(modes.querySelector("input:checked") || {}).value || "offhours", open:open.value, close:close.value, wkOpen:wkOpen.value, wkClose:wkClose.value, closed:[...days.querySelectorAll("input:checked")].map(x => +x.value) };
     if (body.ai && main && !confirm(`確定要在正式帳號打開 AI 自動回覆？\n回覆時段：${LA_MODES.find(m => m[0] === body.mode)[1]}`)) return;
     saveBtn.disabled = true; laNote($("laAi"), "儲存中…");
     const r = await cmCall("PUT", `/lineai/${a}/settings`, body);

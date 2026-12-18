@@ -1781,7 +1781,7 @@ async function cmMsgLoad(){
     : el("tr", {}, el("td", { text:name }), el("td", { class:"n", text:d.messages ? num(d.messages) + " 則" : "沒有發過" }), el("td", { class:"n", text:d.messages ? v(d.impression) : "—" }), el("td", { class:"n", text:d.messages ? v(d.click) : "—" }));
   $("cmMsg").replaceChildren(el("table", { class:"cmtable" },
     el("thead", {}, el("tr", {}, el("th", { text:"類型" }), el("th", { text:"訊息", style:"text-align:right" }), el("th", { text:"打開的人", style:"text-align:right" }), el("th", { text:"點連結的人", style:"text-align:right" }))),
-    el("tbody", {}, row("到期提醒", r.remind), row("優惠券", r.coupon))));
+    el("tbody", {}, row("到期提醒", r.remind), row("優惠券", r.coupon), row("空檔通知", r.slots || {}), row("優惠活動", r.promo || {}))));
 }
 
 $("cmAcct").onchange = () => cmLoad();
@@ -1793,8 +1793,8 @@ $("cpType").onchange = cpTypeSync; $("cpPriceType").onchange = cpTypeSync;
 $("cpCreate").onclick = cmCpCreate;
 
 /* ---------- 分頁 ---------- */
-const HINTS = { home:"常用功能都在這裡，點一下就能進去。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
-const TITLES = { home:["淇肌淨膚","管理中心"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
+const HINTS = { home:"常用功能都在這裡，點一下就能進去。", slots:"把 MyFreeTime 上的空檔做成月曆圖分享，或用 LINE 通知老客人。", promo:"確認網站上的優惠，並用 LINE 宣傳給老客人。", settings:"抽獎頁的文字、獎項與機率、活動期間。改完按「儲存」，客人約 1 分鐘內就會看到。", redeem:"掃描客人抽獎頁上的 QR code，或輸入兌換碼核對。", records:"每一期的參加人數、兌換率與每位客人的抽獎紀錄。", members:"誰可以進管理中心：管理員可以改設定、看紀錄；門市人員只能核對兌換碼。", richmenu:"官方帳號聊天室下方的選單：按鈕連結、節慶自動換圖、第二頁與抽獎客人的專屬選單。", oastats:"好友數、封鎖、訊息發送量、選單點擊與好友組成。", crm:"用抽獎紀錄整理顧客名單，做成受眾、發優惠券或兌換到期提醒。" };
+const TITLES = { home:["淇肌淨膚","管理中心"], slots:["獲客","分享時段"], promo:["獲客","優惠活動"], redeem:["門市作業","核對兌換碼"], records:["抽獎活動","成效與紀錄"], settings:["抽獎活動","活動設定"], richmenu:["LINE 官方帳號","圖文選單"], crm:["LINE 官方帳號","顧客名單與推播"], oastats:["LINE 官方帳號","數據分析"], members:["系統","人員與權限"] };
 function sideOpen(on){ document.body.classList.toggle("sideon", !!on); }
 $("menuBtn").onclick = () => sideOpen(!document.body.classList.contains("sideon"));
 $("scrim").onclick = () => sideOpen(false);
@@ -1814,6 +1814,8 @@ function showTab(name){
   if (name === "richmenu" && !rmLoaded) rmLoad();
   if (name === "oastats" && !osLoaded) osInit();
   if (name === "crm" && !cmLoaded) cmInit();
+  if (name === "slots" && !slLoaded) slInit();
+  if (name === "promo" && !pmLoaded) pmInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
   if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
@@ -1821,7 +1823,7 @@ function showTab(name){
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
 /* ---------- 手機版：首頁（功能卡片）＋底部分頁列 ---------- */
-const HOME_DESC = { redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
+const HOME_DESC = { slots:"空檔做成月曆圖，或用 LINE 通知老客人", promo:"網站優惠＋用 LINE 宣傳", redeem:"掃 QR code 或輸入兌換碼", records:"參加人數、兌換率、每位客人的紀錄", settings:"文字、獎項與機率、活動期間", richmenu:"按鈕連結、節慶換圖、第二頁", crm:"受眾、優惠券、兌換到期提醒", oastats:"好友數、封鎖、選單點擊", members:"誰可以進管理中心" };
 const ICO = {
   home:'<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
   pct:'<path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="17" r="2.2"/>',
@@ -1860,6 +1862,201 @@ function buildHome(){
 for (const id of ["tab-home", "bnav"]) $(id).addEventListener("click", e => {
   const b = e.target.closest("button[data-tab]"); if (b) goTab(b.dataset.tab, b.dataset.sub);
 });
+
+/* ---------- 獲客：分享時段（空檔月曆圖＋LINE 通知）、優惠活動 ---------- */
+const BOOK_URL = "https://myfreetime.io/shop/qijiskin/booking";
+const PROMO_URL = "https://qiji-skin.com/#promotions";
+const WKD = "日一二三四五六";
+let slData = null, slLoaded = false, pmLoaded = false;
+const twYmd = (t = Date.now()) => new Date(t).toLocaleDateString("sv", { timeZone:"Asia/Taipei" });
+const addDays = (ymd, n) => { const d = new Date(ymd + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const md = ymd => `${+ymd.slice(5, 7)}/${+ymd.slice(8, 10)}`;
+const wkOf = ymd => WKD[new Date(ymd + "T00:00:00Z").getUTCDay()];
+/** ["10:00","10:30","11:00","14:00"] → ["10:00–11:00","14:00"]（連續的開始時間併成一段） */
+function slRanges(slots){
+  const m = t => +t.slice(0, 2) * 60 + +t.slice(3, 5), f = x => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+  const out = []; let a = null, b = null;
+  for (const t of [...slots].sort()){
+    const x = m(t);
+    if (b != null && x - b <= 30){ b = x; continue; }
+    if (a != null) out.push([a, b]);
+    a = b = x;
+  }
+  if (a != null) out.push([a, b]);
+  return out.map(([x, y]) => x === y ? f(x) : `${f(x)}–${f(y)}`);
+}
+function slInRange(days){
+  const from = twYmd(), to = addDays(from, days - 1);
+  return { from, to, list: ((slData && slData.dates) || []).filter(d => d.date >= from && d.date <= to && d.slots && d.slots.length) };
+}
+function slText(list){
+  if (!list.length) return "";
+  return "【淇肌淨膚 近期空檔】\n" + list.map(d => `${md(d.date)}（${wkOf(d.date)}）${slRanges(d.slots).join("、")}`).join("\n")
+    + "\n\n以上是可以開始的時間，每次約 2 小時。\n👉 線上預約：" + BOOK_URL + "\n或直接回覆這則訊息，我們幫你安排喔！";
+}
+
+/* 月曆圖：1080×1350（IG 直式） */
+function slDraw(){
+  const days = +$("slDays").value, { from, to, list } = slInRange(days);
+  const byDate = Object.fromEntries(list.map(d => [d.date, d]));
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), FONT = '"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif';
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+  g.fillStyle = "#fbf3f2"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#ffffff"; rr(40, 40, W - 80, H - 80, 36); g.fill();
+  g.textBaseline = "alphabetic"; g.textAlign = "center";
+  g.fillStyle = "#bd6875"; g.font = `600 28px ${FONT}`; g.fillText("QIJI SKIN ・ 淇肌淨膚", W / 2, 120);
+  g.fillStyle = "#262226"; g.font = `700 66px ${FONT}`; g.fillText($("slTitle").value.trim() || "近期可預約時段", W / 2, 205);
+  g.fillStyle = "#6f6668"; g.font = `400 30px ${FONT}`; g.fillText(`${md(from)} – ${md(to)}　・　格子裡是可以開始的時間`, W / 2, 255);
+  // 週一開頭的月曆
+  const dow = ymd => (new Date(ymd + "T00:00:00Z").getUTCDay() + 6) % 7;
+  const start = addDays(from, -dow(from)), end = addDays(to, 6 - dow(to));
+  const weeks = Math.round((Date.parse(end) - Date.parse(start)) / 864e5 + 1) / 7;
+  const gx = 72, gy = 300, gw = W - 144, cw = gw / 7, hh = 46, gh = H - gy - 190, ch = Math.min(270, (gh - hh) / weeks);
+  g.font = `600 26px ${FONT}`;
+  ["一","二","三","四","五","六","日"].forEach((w, i) => { g.fillStyle = i >= 5 ? "#bd6875" : "#6f6668"; g.fillText(w, gx + cw * i + cw / 2, gy + 32); });
+  for (let k = 0; k < weeks * 7; k++){
+    const ymd = addDays(start, k), col = k % 7, row = Math.floor(k / 7);
+    const x = gx + col * cw + 5, y = gy + hh + row * ch + 5, w = cw - 10, h = ch - 10;
+    const inR = ymd >= from && ymd <= to, d = byDate[ymd];
+    g.fillStyle = !inR ? "#faf8f7" : d ? "#fbeef0" : "#f4f1f0"; rr(x, y, w, h, 16); g.fill();
+    g.textAlign = "left"; g.fillStyle = !inR ? "#cfc8c6" : d ? "#bd6875" : "#9a9295";
+    g.font = `700 30px ${FONT}`;
+    const dnum = +ymd.slice(8, 10) === 1 || k === 0 ? md(ymd) : String(+ymd.slice(8, 10));
+    g.fillText(dnum, x + 14, y + 40);
+    if (!inR) continue;
+    g.textAlign = "center";
+    if (!d){ g.fillStyle = "#a8a0a2"; g.font = `500 24px ${FONT}`; g.fillText("已滿", x + w / 2, y + h / 2 + 22); continue; }
+    // 每段兩行：開始時間（粗）／～結束時間；放不下的段數用「+N 段」帶過
+    const rs = slRanges(d.slots).map(t => t.split("–"));
+    const lines = [];
+    for (const [a1, b1] of rs){ lines.push([a1, true]); if (b1) lines.push(["～" + b1, false]); }
+    const LH = 31, maxLines = Math.max(1, Math.floor((h - 62) / LH));
+    let shown = lines;
+    if (lines.length > maxLines){ shown = lines.slice(0, maxLines - 1); if (shown.length && shown[shown.length - 1][1]) shown.pop(); shown.push([`另有 ${rs.length - shown.filter(l => l[1]).length} 段`, false]); }
+    shown.forEach(([t, bold], i) => {
+      g.fillStyle = bold ? "#262226" : "#6f6668";
+      let fs = 26; g.font = `${bold ? 700 : 500} ${fs}px ${FONT}`;
+      while (g.measureText(t).width > w - 10 && fs > 16){ fs--; g.font = `${bold ? 700 : 500} ${fs}px ${FONT}`; }
+      g.fillText(t, x + w / 2, y + 78 + i * LH);
+    });
+  }
+  g.textAlign = "center";
+  g.fillStyle = "#bd6875"; rr(W / 2 - 330, H - 168, 660, 76, 38); g.fill();
+  g.fillStyle = "#ffffff"; g.font = `700 32px ${FONT}`; g.fillText("線上預約 ・ LINE 搜尋 @qiji", W / 2, H - 118);
+  g.fillStyle = "#9a9295"; g.font = `400 22px ${FONT}`;
+  g.fillText(`myfreetime.io/shop/qijiskin　・　資料更新 ${slData && slData.syncedAt ? new Date(slData.syncedAt).toLocaleString("zh-TW", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit", hour12:false, timeZone:"Asia/Taipei" }) : ""}`, W / 2, H - 62);
+  const url = c.toDataURL("image/png");
+  $("slImg").src = url; $("slDown").href = url;
+  $("slDown").download = `淇肌淨膚-空檔-${from}.png`;
+}
+
+/* 共用：選帳號、名單 → 試算 → 確認 → 送出 */
+function pushPanel(host, unit, { defaultText, extra, onEdit } = {}){
+  const acct = el("select", { "aria-label":"官方帳號" }), seg = el("select", { "aria-label":"名單" });
+  const ta = el("textarea", { maxlength:"2000", "aria-label":"訊息內容" }), count = el("small", { class:"hint" });
+  const msg = el("p", { class:"hint", style:"margin:0" });
+  const send = el("button", { class:"btn primary", type:"button", text:"試算人數並發送" });
+  let segs = null, edited = false;
+  const setText = t => { if (!edited){ ta.value = t; count.textContent = `${ta.value.length} / 2000 字`; } };
+  ta.addEventListener("input", () => { edited = true; count.textContent = `${ta.value.length} / 2000 字`; onEdit && onEdit(); });
+  const loadSegs = async () => {
+    seg.replaceChildren(el("option", { value:"", text:"名單讀取中…" }));
+    const r = await cmCall("GET", `/crm/${acct.value}/segments?t=${Date.now()}`);
+    if (!r.ok){ seg.replaceChildren(el("option", { value:"", text:"讀取失敗：" + (r.errors || []).join("、") })); return; }
+    segs = r;
+    seg.replaceChildren(el("option", { value:"", text:"選擇要通知的名單…" }), ...r.segments.map(sg => {
+      const reach = sg.followers ? sg.count : (r.followers.available ? sg.friends : sg.count);
+      return el("option", { value:sg.kind, text:`${sg.label}（${reach == null ? "—" : num(reach)} 人）`, ...(reach ? {} : { disabled:"" }) });
+    }));
+  };
+  acct.onchange = loadSegs;
+  send.onclick = async () => {
+    const text = ta.value.trim();
+    if (!seg.value){ alert("請先選擇要通知的名單"); seg.focus(); return; }
+    if (!text){ alert("訊息內容是空的"); ta.focus(); return; }
+    send.disabled = true; msg.textContent = "計算人數中…";
+    const body = { kind:seg.value, text, unit };
+    const dry = await cmCall("POST", `/crm/${acct.value}/push`, { ...body, dry:true });
+    send.disabled = false;
+    if (!dry.ok){ msg.textContent = "讀取名單失敗：" + (dry.errors || []).join("、"); return; }
+    if (!dry.count){ msg.textContent = `「${dry.label}」目前沒有收得到的人。`; return; }
+    const an = acct.options[acct.selectedIndex]?.text.replace(/（.*$/, "") || "";
+    const q = dry.quotaLeft == null ? "" : `\n本月剩餘額度：${num(dry.quotaLeft)} 則${dry.quotaLeft < dry.count ? "（不夠，會停止發送）" : ""}`;
+    if (!confirm(`用「${an}」把這則訊息傳給「${dry.label}」共 ${num(dry.count)} 人？\n會用掉 ${num(dry.count)} 則訊息額度，送出後無法收回。${q}`)){ msg.textContent = ""; return; }
+    send.disabled = true; msg.textContent = "發送中…";
+    const r = await cmCall("POST", `/crm/${acct.value}/push`, body);
+    send.disabled = false;
+    msg.textContent = r.ok ? `已送出給 ${num(r.sent)} 人 ✓` : "發送失敗：" + (r.errors || []).join("、");
+  };
+  host.replaceChildren(
+    el("label", { class:"f" }, "官方帳號", acct), el("label", { class:"f" }, "通知誰", seg),
+    ...(extra ? [extra] : []),
+    el("label", { class:"f" }, "訊息內容（可以直接修改）", ta), count,
+    el("div", { class:"rmacts stack" }, send), msg);
+  (async () => {
+    const a = cmAccounts.length ? { ok:true, accounts:cmAccounts } : await cmCall("GET", "/oa?t=" + Date.now());
+    if (!a.ok){ acct.replaceChildren(el("option", { text:"讀取失敗" })); return; }
+    cmAccounts = a.accounts;
+    acct.replaceChildren(...a.accounts.map(x => el("option", { value:x.key, text:`${x.name}（${x.basicId}）${x.hasToken ? "" : "　— 尚未設定 token"}`, ...(x.hasToken ? {} : { disabled:"" }) })));
+    acct.value = (a.accounts.find(x => x.hasToken) || {}).key || "";
+    loadSegs();
+  })();
+  setText(defaultText ? defaultText() : "");
+  return { setText, reset(){ edited = false; } };
+}
+
+async function slInit(){
+  slLoaded = true;
+  try{
+    const r = await fetch("/slots.json?t=" + Math.floor(Date.now() / 60000), { cache:"no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    slData = await r.json();
+  }catch(e){ $("slInfo").textContent = "讀不到空檔資料：" + e.message; return; }
+  const at = slData.syncedAt ? new Date(slData.syncedAt) : null;
+  const stale = !at || Date.now() - at > 6 * 3600e3;
+  $("slInfo").textContent = (slData.active === false ? "MyFreeTime 空檔同步目前關閉。" : "")
+    + `資料來自 MyFreeTime 線上預約（${slData.operatorName || ""}，以 ${slData.serviceMinutes || 120} 分鐘的課程計算），每 30 分鐘自動更新。`
+    + (at ? `上次更新：${at.toLocaleString("zh-TW", { hour12:false })}` : "") + (stale ? "　⚠️ 超過 6 小時沒更新，空檔可能不準" : "");
+  const dayBox = el("div", { class:"days" });
+  const pickDays = () => {
+    const { list } = slInRange(21);
+    dayBox.replaceChildren(el("small", { class:"hint", style:"flex-basis:100%;margin:0", text:"要放進訊息的日子：" }),
+      ...list.map((d, i) => el("label", {}, el("input", { type:"checkbox", value:d.date, ...(i < 6 ? { checked:"" } : {}) }), `${md(d.date)}（${wkOf(d.date)}）`)));
+    if (!list.length) dayBox.append(el("small", { class:"hint", text:"未來 3 週沒有空檔。" }));
+  };
+  pickDays();
+  const chosen = () => { const on = new Set([...dayBox.querySelectorAll("input:checked")].map(x => x.value)); return slInRange(21).list.filter(d => on.has(d.date)); };
+  const panel = pushPanel($("slPush"), "slots", { defaultText: () => slText(chosen()), extra: dayBox });
+  dayBox.addEventListener("change", () => panel.setText(slText(chosen())));
+  $("slDays").onchange = slDraw; $("slTitle").oninput = slDraw;
+  $("slCopy").onclick = () => {
+    const t = slText(slInRange(+$("slDays").value).list) || "目前沒有空檔";
+    navigator.clipboard.writeText(t).then(() => { $("slCopy").textContent = "已複製 ✓"; setTimeout(() => $("slCopy").textContent = "複製文字版（貼到 IG、FB 說明）", 2000); }, () => alert(t));
+  };
+  slDraw();
+}
+
+async function pmInit(){
+  pmLoaded = true;
+  let p = null;
+  try{ const r = await fetch("/promotion.json?t=" + Math.floor(Date.now() / 60000), { cache:"no-store" }); if (r.ok) p = await r.json(); }catch{}
+  const b = (p && p.topBanner) || {}, pr = (p && p.parsed) || {};
+  const expired = pr.endDate && new Date(pr.endDate + "T23:59:59+08:00") < new Date();
+  const on = !!(p && p.active && !expired);
+  const period = pr.startDate && pr.endDate ? `${md(pr.startDate)} – ${md(pr.endDate)}` : "";
+  if (!p) $("pmNow").replaceChildren(el("p", { class:"hint", text:"讀不到網站的優惠資料。" }));
+  else if (!on) $("pmNow").replaceChildren(el("p", {}, el("span", { class:"pill expired", text:expired ? "已過期" : "目前沒有" }), " 網站上沒有進行中的優惠。到 MyFreeTime 後台設定置頂公告後，約 1 小時內會出現在官網。"));
+  else $("pmNow").replaceChildren(el("div", { class:"pmcard" },
+    b.photoUrl ? el("img", { src:b.photoUrl, alt:"" }) : null,
+    el("div", {}, el("span", { class:"pill unused", text:"網站顯示中" }), el("h3", { text:b.title || "", style:"margin:8px 0 2px;font-size:16px" }),
+      period ? el("small", { class:"hint", text:"活動期間 " + period }) : null, el("div", { class:"pmbody", text:b.body || "" }),
+      el("a", { href:PROMO_URL, target:"_blank", rel:"noopener", text:"在官網查看 ›", style:"font-size:13px;color:var(--brand-ink)" }))));
+  const body = String(b.body || "").trim();
+  const def = on ? `【${b.title}】${period ? "\n活動期間 " + period : ""}\n\n${body.length > 600 ? body.slice(0, 600) + "…" : body}\n\n👉 活動詳情：${PROMO_URL}\n👉 線上預約：${BOOK_URL}`
+                 : `【優惠活動】\n（在這裡寫優惠內容與期間）\n\n👉 線上預約：${BOOK_URL}`;
+  pushPanel($("pmPush"), "promo", { defaultText: () => def });
+}
 
 /* ---------- 載入 ---------- */
 function gate(title, text, { code, btn, onClick } = {}){

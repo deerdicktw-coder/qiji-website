@@ -2278,19 +2278,27 @@ function chParse(text){
   if (hi < 0) throw new Error("看不懂這個檔案的格式（找不到「內容」「日期」欄位）");
   const H = rows[hi].map(c => c.trim()), col = re => H.findIndex(c => re.test(c));
   const ci = col(/內容|content|message|訊息/i), di = col(/日期|date/i), ti = H.findIndex((c, i) => i !== di && /時間|time/i.test(c));
-  const typ = col(/類型|type/i), nm = col(/名稱|name|傳送者$|sender$/i);
+  const typ = col(/類型|type/i), nm = col(/名稱|name|傳送者$|sender$/i), ui = col(/客人代號|user ?id/i), cn = col(/客人名稱|customer/i);
   let acctName = "";
   for (const r of rows.slice(0, hi)) if (/帳號|account/i.test(r[0] || "")) acctName = (r[1] || "").trim();
-  const out = []; const names = {};
+  const out = []; const names = {}; const groups = new Map();
   for (const r of rows.slice(hi + 1)){
     const x = (r[ci] || "").trim(); if (!x) continue;
     const t = chDate(r[di], ti >= 0 ? r[ti] : ""); if (!Number.isFinite(t)) continue;
     const ty = typ >= 0 ? (r[typ] || "") : "", who = nm >= 0 ? (r[nm] || "").trim() : "";
     let role = /user|用戶|使用者|客|customer/i.test(ty) ? "c" : /account|帳號|官方|manager|管理|bot/i.test(ty) ? "o" : (acctName && who === acctName ? "o" : "c");
     if (role === "c" && who) names[who] = (names[who] || 0) + 1;
-    out.push({ t, r:role, x:x.slice(0, 2000) });
+    const row = { t, r:role, x:x.slice(0, 2000) };
+    out.push(row);
+    // 整批匯出的檔案：每列有客人代號，依客人分組
+    const uid = ui >= 0 ? (r[ui] || "").trim() : "";
+    if (/^U[0-9a-f]{32}$/.test(uid)){
+      if (!groups.has(uid)) groups.set(uid, { uid, name:(cn >= 0 ? r[cn] : "").trim(), rows:[] });
+      groups.get(uid).rows.push(row);
+    }
   }
   if (!out.length) throw new Error("檔案裡沒有讀得到的訊息");
+  if (groups.size) return { rows:out, groups:[...groups.values()] };
   const name = Object.entries(names).sort((a, b) => b[1] - a[1])[0]?.[0] || "";
   return { rows:out, name };
 }
@@ -2304,7 +2312,31 @@ async function chReadFile(){
   } catch (e){ chParsed = null; laSet($("chImp"), el("p", { class:"hint err", text:e.message })); return; }
   chRenderImport();
 }
+function chRenderBatch(){
+  const p = chParsed, ts = p.rows.map(r => r.t), fmt = t => new Date(t).toLocaleDateString("zh-TW");
+  const note = el("span", { class:"hint" }), bar = el("progress", { max:String(p.groups.length), value:"0", style:"width:100%" });
+  const go = laBtn(`全部匯入（${p.groups.length} 位客人）`, "primary", async () => {
+    go.disabled = true; let added = 0, skipped = 0, old = 0, fail = [];
+    for (const [i, g] of p.groups.entries()){
+      note.className = "hint"; note.textContent = `匯入中 ${i + 1}/${p.groups.length}：${g.name || "客人"}`;
+      for (let k = 0; k < g.rows.length; k += 5000){
+        const r = await cmCall("POST", `/lineai/${chAcct()}/chats/import`, { uid:g.uid, name:g.name, rows:g.rows.slice(k, k + 5000) });
+        if (r.ok){ added += r.added; skipped += r.skipped; old += r.old; } else fail.push(`${g.name || "客人"}：${(r.errors || []).join("、")}`);
+      }
+      bar.value = i + 1;
+    }
+    chParsed = null; $("chFile").value = "";
+    laSet($("chImp"), el("p", { class:"hint ok", text:`匯入完成：${p.groups.length} 位客人，新增 ${added} 則${skipped ? `，${skipped} 則已經有了` : ""}${old ? `，${old} 則超過 180 天略過` : ""}` }),
+      ...fail.map(f => el("p", { class:"hint err", text:f })));
+    await chLoad();
+  });
+  laSet($("chImp"),
+    el("p", { class:"hint", text:`整批檔案：${p.groups.length} 位客人、共 ${p.rows.length} 則（客人 ${p.rows.filter(r => r.r === "c").length} 則），${fmt(Math.min(...ts))}～${fmt(Math.max(...ts))}` }),
+    el("p", { class:"hint", text:"會依 LINE 客人代號對到原本的紀錄；之前單獨匯入、同名的客人會自動合併。" }),
+    bar, el("div", { class:"acts" }, go, note));
+}
 function chRenderImport(){
+  if (chParsed.groups) return chRenderBatch();
   const p = chParsed, ts = p.rows.map(r => r.t), fmt = t => new Date(t).toLocaleDateString("zh-TW");
   const c = p.rows.filter(r => r.r === "c").length;
   const sel = el("select", {}, el("option", { value:"", text:`新增一位客人「${p.name || "匯入的客人"}」` }),

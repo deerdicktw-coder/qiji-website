@@ -1,13 +1,13 @@
 {
-  "active": false,
-  "syncedAt": "2026-12-23T18:17:57+00:00",
+  "active": true,
+  "syncedAt": "2026-12-23T23:34:22+00:00",
   "source": "freetime",
   "sourceUrl": "https://myfreetime.io/shop/qijiskin",
   "topBanner": {
-    "show": false,
-    "title": "",
-    "body": "",
-    "photoUrl": ""
+    "show": true,
+    "title": "✨年末課程套餐✨",
+    "body": "🔹A 組｜入門洗敷組：\n乾燥敏感、油痘粉刺首選！\n無痛藻針或美顏儀（水凝安瓶）搭配潔顏正貨＋面膜×2，保濕款 $2,680／控油款 $2,780，🔥最高現省 $648。\n\n🔹B 組｜零反黑防護組：\n怕術後反黑、想改善暗沉痘印看這組！\n雪藻換膚或美顏儀（淨痘／舒膚／雪瓷亮膚亮采）搭配 SPF50 防曬乳＋泌體修護膜×1，優惠價 $3,180（🔥現省高達 $820）。\n\n🔹C 組｜頂級逆齡奢華組：\n熟客回購第 1 名！\n肌泌藻針或美顏儀（抗引力安瓶）搭配無敵亮白素顏霜＋泌體修護膜×2，優惠價 $3,980 🔥直接現省破千元。\n\n🔹D 組｜28天全能接力組：\n一次換新整套保養品！\n美顏儀＋高機能安瓶，帶走潔顏＋120ml 機能精華＋SPF50 防曬＋3 款明星面膜，全套 $4,980（🔥最高現省 $1,548）。\n\n💡 跨項加購（可搭做臉／分次預約）：\n• 五行罐撥＋撥經 $1,780｜睫毛管理＋撥經 $2,380｜三合一 $2,980",
+    "photoUrl": "https://storage.googleapis.com/myfreetime.io/images/-P9ZCRDtsoFrRjdzMH-_"
   },
   "parsed": {
     "startDate": null,

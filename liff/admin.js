@@ -194,15 +194,37 @@ function setBusy(b){ busy = b; ["saveBtn","previewBtn","activateBtn","newPlanBtn
 /* ---------- LINE 登入與 API ---------- */
 function getToken(){
   if (DEV) return "token-" + DEV;
-  return liff.getIDToken();
+  return sess || liff.getIDToken();
+}
+// 保持登入：LINE 登入成功後，伺服器發一組長期憑證存在這台裝置（30 天沒用、滿 180 天或登出就失效），之後不必每小時重新登入
+const SESS_KEY = "qiji-admin-session";
+let sess = "";
+try{ if (!DEV) sess = localStorage.getItem(SESS_KEY) || ""; }catch{}
+function setSess(v){ sess = v; try{ v ? localStorage.setItem(SESS_KEY, v) : localStorage.removeItem(SESS_KEY); }catch{} }
+async function keepLogin(){
+  if (DEV || sess) return;
+  const r = await api("POST", "/session").catch(() => null);   // 失敗就照舊用 LINE 登入，不影響使用
+  if (r && r.ok && r.session) setSess(r.session);
+}
+async function logout(all){
+  const r = await api("DELETE", "/session" + (all ? "?all=1" : "")).catch(() => null);
+  if (all && !(r && r.ok)) return false;                       // 沒有真的登出其他裝置，要讓使用者知道
+  setSess("");
+  try{ await liff.init({ liffId: ADMIN_LIFF_ID }); if (liff.isLoggedIn()) liff.logout(); }catch{}
+  dirty = rmDirty = false;
+  location.reload();
+  return true;
 }
 // LINE 的 ID token 只有效 1 小時；在一般瀏覽器裡 LIFF 會一直沿用舊的，必須先登出再登入才拿得到新的
-const RELOGIN_KEY = "qiji-relogin-at";
+const RELOGIN_KEY = "qiji-relogin-at", TAB_KEY = "qiji-relogin-tab";
 function tokenExpired(){
+  if (sess) return false;                                   // 有沒有過期由伺服器判斷
   const d = liff.getDecodedIDToken();
   return !d || d.exp * 1000 < Date.now() + 60_000;
 }
 function freshLogin(redirectUri){
+  if (location.hash.length > 1) sessionStorage.setItem(TAB_KEY, location.hash.slice(1));   // 登入回來後回到原本的分頁
+  if (sess) return location.reload();                       // 長期憑證失效：重開頁面，由 boot() 確認後改走 LINE 登入
   if (liff.isInClient()) return location.reload();          // LINE App 內重開頁面就會拿到新的
   if (liff.isLoggedIn()) liff.logout();
   liff.login({ redirectUri });
@@ -215,6 +237,15 @@ function autoRelogin(redirectUri){
   freshLogin(redirectUri);
   return true;
 }
+// 登入過期時詢問一次；同時有好幾個請求失敗也只問一次
+let askedAt = 0, typed = false;
+document.addEventListener("input", () => { typed = true; }, true);
+function askRelogin(){
+  if (Date.now() - askedAt < 5000) return;
+  const yes = confirm("LINE 登入已過期，要重新登入嗎？" + (typed || rmDirty ? "\n\n還沒儲存或送出的內容會不見，可以先按「取消」把文字複製起來。" : ""));
+  askedAt = Date.now();
+  if (yes) relogin();
+}
 function relogin(){
   // 重新登入會離開頁面，先把尚未儲存的內容暫存起來，回來後自動還原
   if (dirty) sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ planId: curPlanId, config: collect() }));
@@ -222,11 +253,13 @@ function relogin(){
   freshLogin(location.href.split("#")[0]);
 }
 async function api(method, path, body){
-  const res = await fetch(API + path, {
+  const go = () => fetch(API + path, {
     method,
     headers: { "Authorization": "Bearer " + getToken(), ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
+  // 手機剛切回 App 時第一次連線常會失敗：只有「讀取」會自動再試一次，儲存、發送不重試以免重複
+  const res = await go().catch(e => { if (method !== "GET") throw e; return new Promise(ok => setTimeout(ok, 800)).then(go); });
   const data = await res.json().catch(() => ({ ok:false, errors:["伺服器沒有回應，請稍後再試"] }));
   data.httpStatus = res.status;
   return data;
@@ -257,7 +290,8 @@ async function save(){
 async function preview(){
   if (!isLive()){ alert("預覽會打開客人看到的抽獎頁，只能預覽「啟用中」的方案。\n要預覽這個方案，請先按「啟用這個方案」。"); return; }
   if (dirty && !(await save())) return;
-  window.open("shake.html?reset=1" + (DEV ? "&debug=1" : ""), "shake-preview");
+  const w = window.open("shake.html?reset=1" + (DEV ? "&debug=1" : ""), "shake-preview");
+  if (!w) setStatus("已儲存 ✓ 請再按一次「預覽」", "ok");     // iPhone 等儲存完才開新視窗會被擋
 }
 
 $("saveBtn").addEventListener("click", save);
@@ -317,7 +351,7 @@ async function lookup(){
   $("lookupBtn").disabled = true;
   try{
     const r = await api("GET", "/redeem?code=" + encodeURIComponent(code));
-    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (r.httpStatus === 401){ askRelogin(); return; }
     if (!r.ok){ alert((r.errors || ["查詢失敗"]).join("\n")); return; }
     showRedeem(r);
   }catch{ alert("連線失敗，請確認網路後再試"); }
@@ -329,7 +363,7 @@ async function redeemAction(path, confirmText){
   $("redeemBtn").disabled = $("undoBtn").disabled = true;
   try{
     const r = await api("POST", path, { code: lastCode });
-    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (r.httpStatus === 401){ askRelogin(); return; }
     if (!r.ok){ alert((r.errors || ["操作失敗"]).join("\n")); return; }
     if (r.expired){ alert("這組兌換碼已經過期，無法兌換。"); }
     showRedeem({ ...r, justRedeemed: path === "/redeem" && r.already === false });
@@ -401,7 +435,7 @@ async function planCall(method, path, body){
   setBusy(true);
   try{
     const r = await api(method, path, body);
-    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return null; }
+    if (r.httpStatus === 401){ askRelogin(); return null; }
     if (!r.ok){ alert((r.errors || ["操作失敗"]).join("\n")); return null; }
     if (r.plans) plansData = r.plans;
     return r;
@@ -488,7 +522,7 @@ async function loadRecords(campaign){
   recordsLoaded = true;
   const q = campaign ? "?campaign=" + encodeURIComponent(campaign) : "";
   const r = await api("GET", "/draws/summary" + q);
-  if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+  if (r.httpStatus === 401){ askRelogin(); return; }
   if (!r.ok){ $("tiles").replaceChildren(el("div", { class:"empty", text:(r.errors || ["讀取失敗"]).join("、") })); return; }
   curCampaign = r.campaign;
   campaignTotal = r.total;
@@ -605,7 +639,7 @@ function delBtn(x){
     if (!confirm(msg)) return;
     b.disabled = true;
     const r = await api("POST", "/draws/delete", { code:x.code });
-    if (r.httpStatus === 401){ b.disabled = false; if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (r.httpStatus === 401){ b.disabled = false; askRelogin(); return; }
     if (!r.ok){ b.disabled = false; alert((r.errors || ["刪除失敗"]).join("\n")); return; }
     await loadRecords(curCampaign);
   });
@@ -624,7 +658,7 @@ async function clearAll(){
   $("clearBtn").disabled = true;
   try{
     const r = await api("POST", "/draws/clear", { campaign:curCampaign, confirm:curCampaign });
-    if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); return; }
+    if (r.httpStatus === 401){ askRelogin(); return; }
     if (!r.ok){ alert((r.errors || ["刪除失敗"]).join("\n")); return; }
     alert(`已刪除 ${r.deleted} 筆抽獎紀錄` + (r.visits != null ? `、${r.visits} 筆打開抽獎頁紀錄。` : "。"));
     await loadRecords(curCampaign);
@@ -669,6 +703,12 @@ let membersLoaded = false, myRole = "";
 const ROLE_TEXT = { owner:"主要管理員", admin:"管理員", staff:"門市人員" };
 const ADMIN_URL = `https://liff.line.me/${ADMIN_LIFF_ID}`;
 $("mAdminUrl").textContent = ADMIN_URL;
+$("mLogoutAll").onclick = async () => {
+  if (DEV) return alert("本機測試沒有保持登入");
+  if (!confirm("登出你在所有手機和電腦上的管理中心？\n\n包含現在這台，之後要重新用 LINE 登入。")) return;
+  $("mLogoutAll").disabled = true;
+  if (!await logout(true)){ $("mLogoutAll").disabled = false; alert("登出失敗，請確認網路後再試一次。"); }
+};
 $("mCopyUrl").onclick = () => navigator.clipboard.writeText(ADMIN_URL).then(() => $("mCopyUrl").textContent = "已複製 ✓");
 
 function mMsg(text, cls){ $("mMsg").textContent = text || ""; $("mMsg").className = "hint " + (cls || ""); }
@@ -1296,7 +1336,7 @@ async function rmSave(){
   rmSetBusy(true); rmState("儲存中…");
   try{
     const r = await api("PUT", "/richmenu/" + rm.account.key, rmForm);
-    if (r.httpStatus === 401){ rmState("登入已過期", "err"); if (confirm("LINE 登入已過期，要重新登入嗎？（尚未儲存的修改會遺失）")) relogin(); return false; }
+    if (r.httpStatus === 401){ rmState("登入已過期", "err"); askRelogin(); return false; }
     if (!r.ok){ rmErr(r.errors); rmState("儲存失敗", "err"); return false; }
     rm.account.settings = r.settings;
     rmFormFrom(r.settings);
@@ -1557,7 +1597,7 @@ const fmtYmd = t => t ? new Date(t).toLocaleDateString("zh-TW") : "—";
 const cmBtn = (text, cls, fn) => { const b = el("button", { class:"btn " + cls, type:"button", text }); b.onclick = () => fn(b); return b; };
 async function cmCall(method, path, body){
   const r = await api(method, path, body).catch(() => ({ ok:false, errors:["連線失敗"] }));
-  if (r.httpStatus === 401){ if (confirm("LINE 登入已過期，要重新登入嗎？")) relogin(); }
+  if (r.httpStatus === 401){ askRelogin(); }
   return r;
 }
 async function cmInit(){
@@ -2652,6 +2692,9 @@ $("appReload").addEventListener("click", async () => {
 // 切回 App 時看看有沒有新版（只提示，不自動重開，以免打斷正在做的事）
 let verAt = Date.now();
 document.addEventListener("visibilitychange", async () => {
+  // 登入每小時過期：切回來時若已過期、也沒有打到一半的內容，就直接換新的登入，並回到原本的分頁
+  if (!DEV && document.visibilityState === "visible" && me && me.ok && !typed && !dirty && !rmDirty && tokenExpired()
+      && autoRelogin(location.href.split("#")[0])) return;
   if (document.visibilityState !== "visible" || Date.now() - verAt < 5 * 60e3) return;
   verAt = Date.now();
   try{
@@ -2673,15 +2716,23 @@ function gate(title, text, { code, btn, onClick } = {}){
 }
 
 async function boot(){
-  if (!DEV){
+  let ended = false;
+  if (sess){
+    try{ me = await api("GET", "/whoami"); }
+    catch{ gate("連線失敗", "無法連到設定伺服器，請確認網路後再試。", { btn:"再試一次", onClick: () => location.reload() }); return; }
+    if (me.httpStatus === 401){ setSess(""); me = null; ended = true; }     // 失效了，往下走 LINE 登入
+  }
+  if (!DEV && !sess){
     if (!ADMIN_LIFF_ID){ gate("尚未設定", "admin.html 裡的 ADMIN_LIFF_ID 還是空的。"); return; }
     try{ await liff.init({ liffId: ADMIN_LIFF_ID }); }
     catch(e){ gate("LINE 初始化失敗", String(e.message || e)); return; }
-    if (!liff.isLoggedIn()){ gate("請先登入", "使用 LINE 帳號登入後才能編輯設定。", { btn:"用 LINE 登入", onClick: relogin }); return; }
+    // 被「登出所有裝置」或太久沒用：不能拿還沒過期的 LINE 登入自動進來，要本人再按一次
+    if (ended && !liff.isInClient() && liff.isLoggedIn()) liff.logout();
+    if (!liff.isLoggedIn()){ gate(ended ? "已登出" : "請先登入", ended ? "這台裝置的保持登入已結束，請重新用 LINE 登入。" : "使用 LINE 帳號登入後才能編輯設定。", { btn:"用 LINE 登入", onClick: relogin }); return; }
     if (tokenExpired() && autoRelogin(location.href.split("#")[0])) return;
   }
 
-  try{ me = await api("GET", "/whoami"); }
+  try{ if (!sess) me = await api("GET", "/whoami"); }
   catch{ gate("連線失敗", "無法連到設定伺服器，請稍後重新整理。"); return; }
   if (me.httpStatus === 401){
     if (!DEV && autoRelogin(location.href.split("#")[0])) return;
@@ -2696,11 +2747,12 @@ async function boot(){
     return;
   }
 
+  await keepLogin();
   $("gate").hidden = true; $("app").hidden = false;
   const nm = me.name || me.userId;
   $("who").innerHTML = `<span class="av">${esc([...nm][0] || "?")}</span><span class="nm"><b>${esc(nm)}</b><small>${me.isOwner ? "擁有者" : me.isAdmin ? "管理員" : "門市人員"}${DEV ? "・本機測試" : ""}${window.QIJI_CSP ? "・🛡️ 安全模式" : ""}</small></span>` + (DEV ? "" : `<a id="logout" role="button">登出</a>`);
   $("menuBtn").hidden = false; $("menuBtn").dataset.av = [...nm][0] || "?";
-  if (!DEV) $("logout").onclick = () => { liff.logout(); location.reload(); };
+  if (!DEV) $("logout").onclick = () => { if (!(dirty || rmDirty) || confirm("有尚未儲存的修改，登出後會不見。\n\n確定要登出嗎？")) logout(); };
 
   if (!me.isAdmin){ showTab("redeem"); openScanned(); return; }   // 門市人員只能核對兌換碼
   $("tabs").hidden = false; $("menuBtn").hidden = false;
@@ -2732,7 +2784,8 @@ async function boot(){
     dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty");
   }
 
-  showTab(location.hash.slice(1) || (matchMedia("(max-width:1023px)").matches ? "home" : "settings"));
+  const backTab = sessionStorage.getItem(TAB_KEY); sessionStorage.removeItem(TAB_KEY);
+  showTab(location.hash.slice(1) || backTab || (matchMedia("(max-width:1023px)").matches ? "home" : "settings"));
   openScanned();
 }
 /* 下拉選單放大成兩行的格子：「名稱｜期間」上下分開顯示，長名稱不會被切掉。

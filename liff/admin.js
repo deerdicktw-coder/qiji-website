@@ -371,6 +371,80 @@ async function redeemAction(path, confirmText){
   finally{ $("redeemBtn").disabled = $("undoBtn").disabled = false; }
 }
 
+/* 相機掃描：QR code 內容是抽獎頁產生的網址（帶 ?code=）或兌換碼本身。只負責「查詢」，兌換仍要按確認 */
+const CODE_RE = /^[A-Z0-9]{2,12}-\d{4}[A-Z0-9]{4}$/;
+function codeFromQr(text){
+  let t = String(text || "").trim();
+  try{
+    const u = new URL(t);
+    t = u.searchParams.get("code") || new URLSearchParams((u.searchParams.get("liff.state") || "").replace(/^[^?]*\?/, "")).get("code") || "";
+  }catch{}
+  t = t.trim().toUpperCase();
+  return CODE_RE.test(t) ? t : "";
+}
+let jsqrLoad = null, scanRun = 0, scanStream = null;
+function loadJsqr(){                                          // 第一次掃描才下載
+  return jsqrLoad || (jsqrLoad = new Promise((ok, no) => {
+    const s = document.createElement("script"); s.src = "jsqr.js?v=1.4.0"; s.onload = ok;
+    s.onerror = () => { jsqrLoad = null; s.remove(); no(new Error("load")); };
+    document.head.append(s);
+  }));
+}
+function stopScan(){
+  scanRun++;
+  if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+  scanStream = null; $("scanVideo").srcObject = null; $("scanBox").hidden = true;
+}
+async function startScan(){
+  stopScan();
+  const run = scanRun, v = $("scanVideo"), msg = t => { if (run === scanRun) $("scanMsg").textContent = t; };
+  $("scanBox").hidden = false; msg("相機開啟中…");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ msg("這個瀏覽器不能使用相機，請改用輸入。"); return; }
+  try{
+    const lib = loadJsqr(); lib.catch(() => {});
+    const st = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ ideal:"environment" }, width:{ ideal:1280 }, height:{ ideal:720 } } });
+    if (run !== scanRun){ st.getTracks().forEach(t => t.stop()); return; }   // 還沒開好就按了關閉
+    scanStream = st; v.srcObject = st;
+    st.getVideoTracks()[0].addEventListener("ended", () => msg("相機已中斷，請關閉後再試一次。"));
+    await v.play(); await lib;
+  }catch(e){
+    if (run !== scanRun) return;
+    if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+    msg(e.name === "NotAllowedError" ? "沒有相機權限。請關閉後再按一次並選「允許」；如果沒有再詢問，請把 App 完全關掉重開，或到 iPhone「設定」允許相機。"
+      : e.name === "NotFoundError" || e.name === "OverconstrainedError" ? "找不到相機，請改用輸入。"
+      : e.name === "NotReadableError" ? "相機正被其他 App 使用，請關掉後再試。"
+      : e.message === "load" ? "掃描功能下載失敗，請確認網路後再試。" : "相機開啟失敗，請改用輸入。");
+    return;
+  }
+  if (run !== scanRun) return;
+  msg("把客人的 QR code 放進框內");
+  const c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently:true });
+  let bad = 0;
+  while (run === scanRun){
+    const w = v.videoWidth, h = v.videoHeight;
+    if (w && h && v.readyState >= 2){
+      const side = Math.min(w, h), n = Math.min(side, 600);   // 只看畫面中央的正方形，比較快
+      c.width = c.height = n;
+      g.drawImage(v, (w - side) / 2, (h - side) / 2, side, side, 0, 0, n, n);
+      const hit = window.jsQR(g.getImageData(0, 0, n, n).data, n, n, { inversionAttempts:"dontInvert" });
+      if (hit && hit.data){
+        const code = codeFromQr(hit.data);
+        if (code){
+          stopScan();
+          if (navigator.vibrate) navigator.vibrate(60);
+          $("codeInput").value = code; $("rcard").classList.remove("on"); lastCode = "";
+          lookup();
+          return;
+        }
+        msg("這不是兌換碼的 QR code，請掃客人抽獎頁上的那一個"); bad = Date.now();
+      } else if (bad && Date.now() - bad > 2500){ bad = 0; msg("把客人的 QR code 放進框內"); }
+    }
+    await new Promise(r => setTimeout(r, 120));
+  }
+}
+$("scanBtn").onclick = startScan;
+$("scanClose").onclick = () => { stopScan(); $("codeInput").focus(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden && !$("scanBox").hidden) stopScan(); });   // 離開畫面就關相機
 $("lookupBtn").addEventListener("click", lookup);
 $("codeInput").addEventListener("keydown", e => { if (e.key === "Enter") lookup(); });
 $("codeInput").addEventListener("input", () => { $("rcard").classList.remove("on"); lastCode = ""; });
@@ -1865,7 +1939,7 @@ function showTab(name){
   if (name === "chats" && !chLoaded) chInit();
   document.querySelectorAll("#tabs button, #bnav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   history.replaceState(null, "", "#" + name);
-  if (name === "redeem") setTimeout(() => $("codeInput").focus(), 50);
+  if (name === "redeem" && matchMedia("(pointer:fine)").matches) setTimeout(() => $("codeInput").focus(), 50);   // 手機不自動跳出鍵盤，才看得到掃描鈕
 }
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 

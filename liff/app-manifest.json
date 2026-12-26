@@ -1,0 +1,16 @@
+{
+  "name": "淇肌淨膚 LINE 管理中心",
+  "short_name": "淇肌管理",
+  "id": "/liff/admin.html",
+  "start_url": "/liff/admin.html",
+  "scope": "/liff/admin.html",
+  "display": "standalone",
+  "background_color": "#f5f3f2",
+  "theme_color": "#f5f3f2",
+  "lang": "zh-TW",
+  "icons": [
+    { "src": "app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

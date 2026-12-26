@@ -2665,6 +2665,13 @@ function qaRenderKb(){
 
 /* ---------- 主畫面 App ---------- */
 const isApp = () => navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
+if (isApp()){
+  // 只在主畫面 App 生效（樣式見 admin.html 的 html.app）；一般瀏覽器仍可放大
+  document.documentElement.classList.add("app");
+  document.querySelector('meta[name="viewport"]').content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+  for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, e => e.preventDefault(), { passive:false });
+  document.addEventListener("touchstart", () => {}, { passive:true });      // iPhone 要有這個，:active 的按下效果才會出現
+}
 // 主畫面 App 裡「下載」不可靠：改開系統的分享選單（可存到照片或檔案）。回傳 false 表示要照原本方式下載
 async function appShare(blob, name){
   if (!isApp() || !navigator.canShare) return false;

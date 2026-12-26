@@ -793,6 +793,9 @@
   .pmcard img{width:120px; border-radius:10px; flex:none; object-fit:cover}
   .pmcard .pmbody{white-space:pre-wrap; font-size:13.5px; color:var(--muted); margin-top:6px; max-height:9em; overflow:hidden}
   @media (max-width:600px){ .pmcard{flex-direction:column} .pmcard img{width:100%} }
+
+  /* iPhone 輸入框小於 16px 會自動放大畫面，主畫面 App 裡放大後很難縮回去 */
+  @media (max-width:1023px){ body textarea, body input, body select{font-size:16px !important} body .codebox input{font-size:18px !important} body .c-emoji input{font-size:20px !important} }
 </style>
 </head>
 <body>
@@ -1045,6 +1048,11 @@
       <h2>目前名單</h2>
       <p class="hint" id="mHint"></p>
       <div id="mTable"></div>
+    </section>
+    <section>
+      <h2>保持登入</h2>
+      <p class="hint">用 LINE 登入一次後，這台裝置會保持登入；30 天沒打開，或滿 180 天，才需要再登入。手機遺失或換手機時，請按下面的按鈕，大約 1 分鐘內生效；遺失的手機也要記得登出 LINE，否則對方打開手機後仍能用 LINE 登入。</p>
+      <button class="btn plain" id="mLogoutAll" type="button">登出我的所有裝置</button>
     </section>
   </div>
 
@@ -1436,6 +1444,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=82c41ebc"></script>
+<script src="admin.js?v=7a520750"></script>
 </body>
 </html>

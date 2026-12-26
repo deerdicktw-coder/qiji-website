@@ -2,11 +2,19 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <script src="frame-guard.js?v=548fcc8e"></script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <title>淇肌淨膚 LINE 管理中心</title>
+<!-- 加入 iPhone 主畫面後像 App 一樣全螢幕開啟 -->
+<link rel="manifest" href="app-manifest.json">
+<link rel="apple-touch-icon" href="app-icon-180.png">
+<link rel="icon" type="image/png" href="app-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="淇肌管理">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f3f2">
 <style>
   /* 防點擊劫持：被嵌在別的網站的 iframe 裡時不顯示內容（GitHub Pages 無法設定 X-Frame-Options） */
   html.framed body{display:none !important}
@@ -653,6 +661,23 @@
     body.bn header.top .menubtn::after{content:attr(data-av)}
   }
 
+  /* 重新整理（主畫面 App 沒有網址列） */
+  .reload{order:2; margin-left:auto; flex:none; display:flex; align-items:center; justify-content:center; gap:5px; min-width:38px; height:38px; padding:0 9px;
+          border:1px solid var(--border); border-radius:8px; background:#fff; color:var(--ink); font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap}
+  .reload svg{width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .reload.new{background:var(--brand); border-color:var(--brand); color:#fff}
+  .reload:disabled{opacity:.6}
+  .reload:disabled svg{animation:rlspin .8s linear infinite}
+  @keyframes rlspin{to{transform:rotate(360deg)}}
+  @media (max-width:1023px){ body.bn header.top .menubtn{margin-left:0} }
+  /* 避開瀏海與底部橫條 */
+  .side{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  @media (max-width:1023px){
+    body{padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right)}
+    header.top{padding-top:calc(12px + env(safe-area-inset-top))}
+  }
+  @media (max-width:600px){ header.top{padding-top:calc(10px + env(safe-area-inset-top))} }
+
   /* =========================================================
    * 手機：不要左右滑動 —— 資料表改成一列一張卡片；分類標籤換行
    * （每格的欄位名稱由 admin.js 的 labelTables() 從表頭抄到 data-label）
@@ -804,6 +829,7 @@
     <h1 id="pageTitle">LINE 管理中心</h1>
     <p id="headHint"></p>
   </div>
+  <button class="reload" id="appReload" type="button" aria-label="重新整理"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-.6 4M20 4v7h-7"/></svg><span id="appReloadT" hidden>有新版</span></button>
 </header>
 
 <div class="gate" id="gate">
@@ -1410,6 +1436,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=a9acabe4"></script>
+<script src="admin.js?v=82c41ebc"></script>
 </body>
 </html>

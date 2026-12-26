@@ -648,8 +648,11 @@ async function exportCsv(){
       x.deadline || "不限", STATUS_PILL[x.status], x.redeemedAt ? new Date(x.redeemedAt).toLocaleString("zh-TW") : "", x.redeemedBy || "",
     ])].map(row => row.map(csvCell).join(","));
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type:"text/csv;charset=utf-8" });
-    const a = el("a", { href:URL.createObjectURL(blob), download:`抽獎紀錄_${curCampaign.replace(/~/g, "_")}.csv` });
-    document.body.append(a); a.click(); a.remove();
+    const name = `抽獎紀錄_${curCampaign.replace(/~/g, "_")}.csv`;
+    if (!await appShare(blob, name)){
+      const a = el("a", { href:URL.createObjectURL(blob), download:name });
+      document.body.append(a); a.click(); a.remove();
+    }
     if (r.total > r.rows.length) alert(`資料共 ${r.total} 筆，這次匯出前 ${r.rows.length} 筆。`);
   }finally{ $("csvBtn").disabled = false; }
 }
@@ -2619,6 +2622,45 @@ function qaRenderKb(){
   };
   laSet($("qaKb"), ...kb.map(form), el("p", { class:"hint", style:"margin:14px 0 6px", text:"新增一筆" }), form(null));
 }
+
+/* ---------- 主畫面 App ---------- */
+const isApp = () => navigator.standalone === true || matchMedia("(display-mode:standalone)").matches;
+// 主畫面 App 裡「下載」不可靠：改開系統的分享選單（可存到照片或檔案）。回傳 false 表示要照原本方式下載
+async function appShare(blob, name){
+  if (!isApp() || !navigator.canShare) return false;
+  const files = [new File([blob], name, { type:blob.type.split(";")[0] })];
+  if (!navigator.canShare({ files })) return false;
+  try{ await navigator.share({ files }); return true; }
+  catch(e){ return e.name === "AbortError"; }               // 使用者自己取消，不要再跳下載
+}
+$("slDown").addEventListener("click", e => {
+  const a = $("slDown");
+  if (!isApp() || !navigator.canShare || !a.href.startsWith("data:")) return;
+  e.preventDefault();
+  const bin = atob(a.href.split(",")[1]);                    // 不用 fetch(data:)，CSP 會擋
+  appShare(new Blob([Uint8Array.from(bin, c => c.charCodeAt(0))], { type:"image/png" }), a.download)
+    .then(ok => { if (!ok) alert("無法開啟分享選單，請長按圖片儲存。"); });
+});
+// 重新整理：先略過快取抓最新的頁面再重開，才不會停在舊版
+$("appReload").addEventListener("click", async () => {
+  if ((dirty || rmDirty) && !confirm("有尚未儲存的修改，重新整理後會不見。\n\n確定要重新整理嗎？")) return;
+  $("appReload").disabled = true;
+  try{ await fetch(location.pathname + location.search, { cache:"reload", signal:AbortSignal.timeout(8000) }); }catch{}
+  dirty = rmDirty = false;
+  location.reload();
+});
+// 切回 App 時看看有沒有新版（只提示，不自動重開，以免打斷正在做的事）
+let verAt = Date.now();
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "visible" || Date.now() - verAt < 5 * 60e3) return;
+  verAt = Date.now();
+  try{
+    const ver = s => (s.match(/admin\.js\?v=([0-9a-f]+)/) || [])[1];
+    const now = ver(document.querySelector('script[src*="admin.js"]').src);
+    const live = ver(await (await fetch(location.pathname, { cache:"no-store" })).text());
+    if (now && live && now !== live){ $("appReload").classList.add("new"); $("appReloadT").hidden = false; }
+  }catch{}
+});
 
 /* ---------- 載入 ---------- */
 function gate(title, text, { code, btn, onClick } = {}){

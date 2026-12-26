@@ -794,6 +794,21 @@
   .pmcard .pmbody{white-space:pre-wrap; font-size:13.5px; color:var(--muted); margin-top:6px; max-height:9em; overflow:hidden}
   @media (max-width:600px){ .pmcard{flex-direction:column} .pmcard img{width:100%} }
 
+  /* 主畫面 App 用代碼登入 */
+  #gateApp{display:grid; gap:12px; text-align:left; max-width:340px; margin:14px auto}
+  #gateApp[hidden], .codebg[hidden]{display:none}
+  #gateApp ol{margin:0; padding-left:20px; line-height:1.7}
+  #gateApp .btn{text-align:center; text-decoration:none; padding:12px}
+  #gateApp .hint{margin:0}
+  #gaCode{width:100%; text-align:center; letter-spacing:.12em; text-transform:uppercase; padding:12px}
+  #gaCode::placeholder{letter-spacing:0; text-transform:none}
+  #gaMsg:empty{display:none}
+  .codebg{position:fixed; inset:0; z-index:60; background:rgba(20,20,30,.45); display:grid; place-items:center; padding:16px}
+  .codecard{background:var(--card); border-radius:16px; padding:22px 20px; width:100%; max-width:360px; text-align:center}
+  .codecard h2{margin:0 0 4px; font-size:18px}
+  .codecard .cb{font:700 30px/1.3 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.08em; margin:14px 0 6px; user-select:all; -webkit-user-select:all}
+  .codecard .acts{display:flex; gap:8px; justify-content:center; margin:12px 0}
+
   /* iPhone 輸入框小於 16px 會自動放大畫面，主畫面 App 裡放大後很難縮回去 */
   @media (max-width:1023px){ body textarea, body input, body select{font-size:16px !important} body .codebox input{font-size:18px !important} body .c-emoji input{font-size:20px !important} }
 </style>
@@ -839,7 +854,29 @@
   <h2 id="gateTitle">載入中…</h2>
   <p id="gateText">正在確認 LINE 登入狀態</p>
   <code id="gateCode" hidden></code>
+  <div id="gateApp" hidden>
+    <ol>
+      <li>按下面的按鈕打開 Chrome，畫面會出現一組代碼，按「複製代碼」。</li>
+      <li>回到這裡，把代碼貼上。</li>
+    </ol>
+    <a class="btn secondary" id="gaOpen">打開 Chrome 取得代碼</a>
+    <input id="gaCode" placeholder="貼上 8 碼代碼" maxlength="12" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="登入代碼">
+    <button class="btn primary" id="gaGo" type="button">登入</button>
+    <p class="hint err" id="gaMsg" role="alert"></p>
+    <p class="hint">沒有 Chrome 或用電腦：在已登入的管理中心，到「人員與權限」最下面按「取得主畫面 App 登入代碼」。</p>
+  </div>
   <button class="btn secondary" id="gateBtn" hidden></button>
+</div>
+
+<div class="codebg" id="codeBox" role="dialog" aria-modal="true" aria-labelledby="cbTitle" hidden>
+  <div class="codecard">
+    <h2 id="cbTitle">主畫面 App 登入代碼</h2>
+    <p class="hint">複製後回到主畫面的「淇肌管理」貼上。</p>
+    <div class="cb" id="cbCode">……</div>
+    <p class="hint" id="cbMsg"></p>
+    <div class="acts"><button class="btn primary" id="cbCopy" type="button">複製代碼</button><button class="btn plain" id="cbClose" type="button">關閉</button></div>
+    <p class="hint">拿到代碼的人就能用你的身分登入，請不要傳給任何人。</p>
+  </div>
 </div>
 
 <main id="app" hidden>
@@ -1052,6 +1089,7 @@
     <section>
       <h2>保持登入</h2>
       <p class="hint">用 LINE 登入一次後，這台裝置會保持登入；30 天沒打開，或滿 180 天，才需要再登入。手機遺失或換手機時，請按下面的按鈕，大約 1 分鐘內生效；遺失的手機也要記得登出 LINE，否則對方打開手機後仍能用 LINE 登入。</p>
+      <button class="btn secondary" id="mAppCode" type="button">取得主畫面 App 登入代碼</button>
       <button class="btn plain" id="mLogoutAll" type="button">登出我的所有裝置</button>
     </section>
   </div>
@@ -1444,6 +1482,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=7a520750"></script>
+<script src="admin.js?v=9ee2a525"></script>
 </body>
 </html>

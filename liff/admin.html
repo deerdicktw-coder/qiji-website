@@ -803,6 +803,18 @@
   html.app :is(button, .btn):not(:disabled){transition:transform .1s, opacity .1s}
   html.app :is(button, .btn):not(:disabled):active{transform:scale(.97); opacity:.75}
 
+  /* 相機掃描兌換碼 */
+  .scanbtn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:420px; padding:15px; font-size:16px}
+  .scanbtn svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+  .ordiv{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; margin:14px 0; max-width:420px}
+  .ordiv::before, .ordiv::after{content:""; flex:1; height:1px; background:var(--border)}
+  .scanbox{position:fixed; inset:0; z-index:70; background:#000; color:#fff}
+  .scanbox[hidden]{display:none}
+  .scanbox video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .scanframe{position:absolute; left:50%; top:44%; width:min(66vw,300px); aspect-ratio:1; transform:translate(-50%,-50%); border:3px solid #fff; border-radius:22px; box-shadow:0 0 0 200vmax rgba(0,0,0,.45)}
+  .scanbox p{position:absolute; left:16px; right:16px; bottom:calc(96px + env(safe-area-inset-bottom)); margin:0 auto; max-width:420px; text-align:center; font-size:16px; line-height:1.6; text-shadow:0 1px 3px rgba(0,0,0,.7)}
+  .scanbox .btn{position:absolute; left:50%; transform:translateX(-50%) !important; bottom:calc(28px + env(safe-area-inset-bottom)); padding:12px 22px}
+
   /* 主畫面 App 用代碼登入 */
   #gateApp{display:grid; gap:12px; text-align:left; max-width:340px; margin:14px auto}
   #gateApp[hidden], .codebg[hidden]{display:none}
@@ -875,6 +887,13 @@
     <p class="hint">沒有 Chrome 或用電腦：在已登入的管理中心，到「人員與權限」最下面按「取得主畫面 App 登入代碼」。</p>
   </div>
   <button class="btn secondary" id="gateBtn" hidden></button>
+</div>
+
+<div class="scanbox" id="scanBox" role="dialog" aria-modal="true" aria-label="掃描兌換碼" hidden>
+  <video id="scanVideo" playsinline muted></video>
+  <div class="scanframe" aria-hidden="true"></div>
+  <p id="scanMsg" role="status"></p>
+  <button class="btn plain" id="scanClose" type="button">關閉，改用輸入</button>
 </div>
 
 <div class="codebg" id="codeBox" role="dialog" aria-modal="true" aria-labelledby="cbTitle" hidden>
@@ -1010,7 +1029,9 @@
   <div id="tab-redeem" hidden>
     <section class="redeem">
       <h2>核對兌換碼</h2>
-      <p class="hint">輸入客人出示的兌換碼（例：A100-1212ABCD）。大小寫、空白都沒關係。確認兌換後會記錄時間與經手人，同一組碼不能再用第二次。</p>
+      <p class="hint">用相機掃客人抽獎頁上的 QR code，或輸入兌換碼（例：A100-1212ABCD，大小寫、空白都沒關係）。確認兌換後會記錄時間與經手人，同一組碼不能再用第二次。</p>
+      <button class="btn primary scanbtn" id="scanBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16"/></svg>開啟相機掃描</button>
+      <div class="ordiv"><span>或輸入兌換碼</span></div>
       <div class="codebox">
         <input id="codeInput" placeholder="輸入兌換碼" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
         <button class="btn primary" id="lookupBtn">查詢</button>
@@ -1491,6 +1512,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=b85d6990"></script>
+<script src="admin.js?v=7b152b1f"></script>
 </body>
 </html>

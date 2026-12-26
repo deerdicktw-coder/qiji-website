@@ -409,8 +409,8 @@
 
   /* 平板、手機：側欄改成從左邊滑出的選單 */
   @media (max-width:1023px){
-    .side{transform:translateX(-100%); box-shadow:0 0 40px rgba(0,0,0,.18)}
-    body.sideon .side{transform:none}
+    .side{transform:translateX(-100%)}
+    body.sideon .side{transform:none; box-shadow:0 0 40px rgba(0,0,0,.18)}
     body.sideon .scrim{display:block; position:fixed; inset:0; background:rgba(20,20,30,.32); z-index:25}
     header.top{position:sticky; top:0; z-index:20; background:rgba(245,243,242,.94); backdrop-filter:blur(8px); padding:12px 20px 10px; border-bottom:1px solid var(--border); align-items:center}
     .menubtn{display:grid; place-items:center; width:38px; height:38px; flex:none; border:1px solid var(--border); background:#fff; border-radius:8px; cursor:pointer; padding:0}
@@ -793,6 +793,15 @@
   .pmcard img{width:120px; border-radius:10px; flex:none; object-fit:cover}
   .pmcard .pmbody{white-space:pre-wrap; font-size:13.5px; color:var(--muted); margin-top:6px; max-height:9em; overflow:hidden}
   @media (max-width:600px){ .pmcard{flex-direction:column} .pmcard img{width:100%} }
+
+  /* 主畫面 App 的手感：不能雙指縮放、不整頁回彈、按鈕不會被選字，按下去有反應 */
+  html.app, html.app *{touch-action:pan-x pan-y; -webkit-tap-highlight-color:transparent}
+  html.app, html.app body{overscroll-behavior:none}
+  html.app .side .tabs, html.app .codebg{overscroll-behavior:contain}
+  html.app :is(button, .btn, .bnav, header.top, .side, .subtabs, h1, h2, label, summary){-webkit-user-select:none; user-select:none; -webkit-touch-callout:none}
+  html.app :is(input, textarea){-webkit-user-select:text; user-select:text}
+  html.app :is(button, .btn):not(:disabled){transition:transform .1s, opacity .1s}
+  html.app :is(button, .btn):not(:disabled):active{transform:scale(.97); opacity:.75}
 
   /* 主畫面 App 用代碼登入 */
   #gateApp{display:grid; gap:12px; text-align:left; max-width:340px; margin:14px auto}
@@ -1482,6 +1491,6 @@
   <button class="btn primary" id="rmSave">儲存</button>
 </div></div>
 
-<script src="admin.js?v=9ee2a525"></script>
+<script src="admin.js?v=b85d6990"></script>
 </body>
 </html>

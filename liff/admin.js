@@ -2713,7 +2713,45 @@ function gate(title, text, { code, btn, onClick } = {}){
   $("gateCode").hidden = !code; $("gateCode").textContent = code || "";
   $("gateBtn").hidden = !btn; $("gateBtn").textContent = btn || "";
   $("gateBtn").onclick = onClick || null;
+  $("gateApp").hidden = true;
 }
+/* 主畫面 App 登入：LINE 登入完會回到 Chrome／Safari，登入存不進 App，所以改用一次性代碼 */
+function appGate(ended){
+  gate(ended ? "請重新登入" : "登入主畫面 App", "只要做一次，之後打開就會直接進來。", { btn:"改用 LINE 登入", onClick: relogin });
+  $("gaOpen").href = "googlechromes://" + location.host + location.pathname + "#applogin";
+  $("gateApp").hidden = false;
+}
+$("gaGo").onclick = async () => {
+  const code = $("gaCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 8){ $("gaMsg").textContent = "代碼是 8 個英文或數字"; return; }
+  $("gaGo").disabled = true; $("gaMsg").textContent = "";
+  let r;
+  try{
+    const res = await fetch(API + "/session/claim", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ code }) });
+    r = await res.json();
+  }catch{ r = { errors:["連線失敗，請確認網路後再試"] }; }
+  if (!r.ok){ $("gaGo").disabled = false; $("gaMsg").textContent = (r.errors || ["登入失敗"]).join("、"); return; }
+  setSess(r.session);
+  location.reload();
+};
+$("gaCode").addEventListener("keydown", e => { if (e.key === "Enter") $("gaGo").click(); });
+async function showAppCode(){
+  $("codeBox").hidden = false; $("cbCode").textContent = "……"; $("cbMsg").textContent = "產生中…"; $("cbCopy").disabled = true; $("cbCopy").textContent = "複製代碼";
+  const r = await cmCall("POST", "/session/code");
+  if (!r.ok){ $("cbMsg").textContent = "產生失敗：" + (r.errors || []).join("、"); return; }
+  $("cbCode").textContent = r.code.slice(0, 4) + " " + r.code.slice(4);
+  $("cbMsg").textContent = `${r.minutes} 分鐘內有效，只能用一次`;
+  $("cbCopy").disabled = false;
+  $("cbCopy").onclick = () => navigator.clipboard.writeText(r.code).then(() => $("cbCopy").textContent = "已複製 ✓", () => $("cbMsg").textContent = "無法自動複製，請長按代碼複製");
+}
+$("cbClose").onclick = () => { $("codeBox").hidden = true; $("cbCode").textContent = "……"; };
+$("mAppCode").onclick = showAppCode;
+// Chrome 已經開著管理中心時，只會換網址後面的 #，不會重新載入
+window.addEventListener("hashchange", () => {
+  if (location.hash !== "#applogin" || !me || !me.isStaff) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  showAppCode();
+});
 
 async function boot(){
   let ended = false;
@@ -2728,6 +2766,8 @@ async function boot(){
     catch(e){ gate("LINE 初始化失敗", String(e.message || e)); return; }
     // 被「登出所有裝置」或太久沒用：不能拿還沒過期的 LINE 登入自動進來，要本人再按一次
     if (ended && !liff.isInClient() && liff.isLoggedIn()) liff.logout();
+    if (isApp() && liff.isLoggedIn() && tokenExpired()) liff.logout();   // App 裡不自動跳去 LINE，會回不來
+    if (isApp() && !liff.isLoggedIn()){ appGate(ended); return; }
     if (!liff.isLoggedIn()){ gate(ended ? "已登出" : "請先登入", ended ? "這台裝置的保持登入已結束，請重新用 LINE 登入。" : "使用 LINE 帳號登入後才能編輯設定。", { btn:"用 LINE 登入", onClick: relogin }); return; }
     if (tokenExpired() && autoRelogin(location.href.split("#")[0])) return;
   }
@@ -2753,6 +2793,12 @@ async function boot(){
   $("who").innerHTML = `<span class="av">${esc([...nm][0] || "?")}</span><span class="nm"><b>${esc(nm)}</b><small>${me.isOwner ? "擁有者" : me.isAdmin ? "管理員" : "門市人員"}${DEV ? "・本機測試" : ""}${window.QIJI_CSP ? "・🛡️ 安全模式" : ""}</small></span>` + (DEV ? "" : `<a id="logout" role="button">登出</a>`);
   $("menuBtn").hidden = false; $("menuBtn").dataset.av = [...nm][0] || "?";
   if (!DEV) $("logout").onclick = () => { if (!(dirty || rmDirty) || confirm("有尚未儲存的修改，登出後會不見。\n\n確定要登出嗎？")) logout(); };
+
+  let backTab = sessionStorage.getItem(TAB_KEY); sessionStorage.removeItem(TAB_KEY);
+  if (location.hash === "#applogin" || backTab === "applogin"){       // 從主畫面 App 過來拿代碼
+    backTab = null; history.replaceState(null, "", location.pathname + location.search);
+    showAppCode();
+  }
 
   if (!me.isAdmin){ showTab("redeem"); openScanned(); return; }   // 門市人員只能核對兌換碼
   $("tabs").hidden = false; $("menuBtn").hidden = false;
@@ -2784,7 +2830,6 @@ async function boot(){
     dirty = true; setStatus("已還原上次未儲存的修改，記得按儲存", "dirty");
   }
 
-  const backTab = sessionStorage.getItem(TAB_KEY); sessionStorage.removeItem(TAB_KEY);
   showTab(location.hash.slice(1) || backTab || (matchMedia("(max-width:1023px)").matches ? "home" : "settings"));
   openScanned();
 }

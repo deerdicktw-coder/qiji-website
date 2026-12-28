@@ -638,8 +638,7 @@ function renderDaily(rows){
   const chart = el("div", { class:"chart", role:"img", "aria-label":`每日參加人次，最高 ${max} 人次（${days[peakIdx].date}）` });
   days.forEach((d, i) => {
     const col = el("div", { class:"col" }, el("div", { class:"cbar", style:`height:${max ? d.count / max * 100 : 0}%` }));
-    col.addEventListener("mousemove", e => showTip(e, `${d.date.replace(/-/g, "/")}　${num(d.count)} 人次`));
-    col.addEventListener("mouseleave", hideTip);
+    barTip(col, `${d.date.replace(/-/g, "/")}　${num(d.count)} 人次`);
     chart.append(col);
   });
   // 只標最高的那天
@@ -648,8 +647,22 @@ function renderDaily(rows){
   box.replaceChildren(chart, el("div", { class:"xaxis" }, el("span", { text:fmt(days[0].date) }), el("span", { text:fmt(days[days.length - 1].date) })));
   const peak = chart.querySelector(".peak"); peak.style.top = "4px"; peak.style.bottom = "auto";
 }
-function showTip(e, text){ const t = $("tip"); t.textContent = text; t.style.display = "block"; t.style.left = e.clientX + 12 + "px"; t.style.top = e.clientY - 34 + "px"; }
+/* 提示框對齊長條正上方，左右碰到螢幕邊就往內推，不會超出畫面 */
+function showTip(col, text){
+  const t = $("tip"), r = (col.querySelector(".cbar") || col).getBoundingClientRect();
+  t.textContent = text; t.style.left = t.style.top = "0"; t.style.display = "block";
+  const vw = document.documentElement.clientWidth, gap = 8;
+  t.style.left = Math.max(gap, Math.min(r.left + r.width / 2 - t.offsetWidth / 2, vw - t.offsetWidth - gap)) + "px";
+  t.style.top = Math.max(gap, r.top - t.offsetHeight - 6) + "px";
+}
 function hideTip(){ $("tip").style.display = "none"; }
+function barTip(col, text){
+  for (const n of ["mousemove", "click"]) col.addEventListener(n, () => showTip(col, text));
+  col.addEventListener("mouseleave", hideTip);
+}
+// 手機沒有「滑鼠移開」：捲動或點其他地方就收起來
+addEventListener("scroll", hideTip, { capture:true, passive:true });
+addEventListener("pointerdown", e => { if (!e.target.closest(".chart .col")) hideTip(); });
 
 function renderPrizes2(r){
   const box = $("prizeTable");
@@ -1072,8 +1085,7 @@ function osBar(box, days, unit, cls){
   const chart = el("div", { class:"chart " + cls, role:"img", "aria-label":`最高 ${max}${unit}（${days[peakIdx].date}）` });
   days.forEach(d => {
     const col = el("div", { class:"col" }, el("div", { class:"cbar", style:`height:${max ? d.count / max * 100 : 0}%` }));
-    col.addEventListener("mousemove", e => showTip(e, `${d.date.replace(/-/g, "/")}　${num(d.count)} ${unit}`));
-    col.addEventListener("mouseleave", hideTip);
+    barTip(col, `${d.date.replace(/-/g, "/")}　${num(d.count)} ${unit}`);
     chart.append(col);
   });
   if (max > 0) chart.append(el("div", { class:"peak", text:`最高 ${num(max)}`, style:`left:${(peakIdx + .5) / days.length * 100}%; top:4px` }));

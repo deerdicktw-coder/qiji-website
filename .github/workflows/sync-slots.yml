@@ -28,6 +28,8 @@ jobs:
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
+        with:
+          ref: main   # 排隊太久時也從最新版開始，避免 slots.json 存檔衝突
 
       - name: Setup Python
         uses: actions/setup-python@v5

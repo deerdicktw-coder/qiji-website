@@ -192,7 +192,9 @@ def update_html(html: str, reviews: list, review_count: int) -> str:
     if not pattern.search(new_html):
         raise RuntimeError("找不到 AUTO_REVIEW_GRID marker，請先用 add_review_markers 改 index.html")
     grid_replacement = GRID_START_MARK + build_grid_block(reviews) + GRID_END_MARK
-    new_html = pattern.sub(grid_replacement, new_html, count=1)
+    # 一定要用函式當取代內容：直接給字串的話，評論裡的反斜線會被當成取代語法，
+    # 例如 \074 會還原成「<」，繞過前面的 HTML 轉義，讓評論把程式碼塞進首頁。
+    new_html = pattern.sub(lambda _m: grid_replacement, new_html, count=1)
 
     # 2. 更新 Schema.org reviewCount
     new_html = re.sub(

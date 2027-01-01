@@ -785,7 +785,13 @@
   .lahours{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0 10px}
   .lahours input[type=time]{width:150px}
   .lahours .lawk{font-size:13px; min-width:118px}
-  @media (max-width:420px){ .lahours .lawk{width:100%} }
+  /* 手機：星期單獨一行，開始／結束時間固定並排等寬（不會因螢幕寬度掉行） */
+  @media (max-width:640px){
+    .lahours{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+    #laAcct{max-width:100%}   /* 小手機：帳號選單不撐破畫面 */
+    .lahours .lawk{grid-column:1/-1}
+    .lahours input[type=time]{width:100%; min-width:0}
+  }
   .qatop{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px}
   .qatop .subtabs{margin:0}
   .qacard{border:1px solid var(--hairline); border-radius:12px; padding:12px 14px; margin-bottom:10px; display:grid; gap:8px}

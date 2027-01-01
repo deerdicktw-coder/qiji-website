@@ -61,6 +61,7 @@ a { -webkit-tap-highlight-color: rgba(160,75,90,.16); }
 .lp-content li::marker { color: var(--rose); }
 .lp-content strong { color: var(--ink); font-weight: 600; }
 .lp-content a { color: var(--rose-deep); text-decoration: underline; text-underline-offset: 4px; }
+.lp-content a.lp-cta-primary { color: var(--paper); text-decoration: none; }
 .lp-card { background: var(--paper); border: 1px solid var(--hairline); border-radius: 22px; padding: 24px 26px; margin-bottom: 14px; }
 .lp-card p:last-child, .lp-card ul:last-child { margin-bottom: 0; }
 .lp-card-label { font-family: var(--lk-serif); font-size: 18px; letter-spacing: .06em; color: var(--ink); margin-bottom: 10px; }

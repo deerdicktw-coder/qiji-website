@@ -11,7 +11,7 @@
 <style>
   :root{
     --canvas:#fbf3f2; --paper:#fffdfb; --ink:#262226; --muted:#6f6668;
-    --rose:#db8790; --rose-deep:#bd6875; --rose-soft:#f6e3e1; --blue-soft:#e5eff0;
+    --rose:#db8790; --rose-deep:#a04b5a; --rose-soft:#f6e3e1; --blue-soft:#e5eff0;
     --hairline:rgba(38,34,38,.12);
     --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
     --sans:"PingFang TC","Heiti TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
@@ -83,6 +83,12 @@
 
   .confetti{position:fixed; top:-12px; width:8px; height:14px; border-radius:2px; pointer-events:none; animation:fall linear forwards}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  /* 手機開了「減少動態效果」：不晃動、不飄浮（彩帶在 confetti() 裡略過） */
+  @media (prefers-reduced-motion:reduce){
+    .box.idle, .box.shaking, .cards.ready .card, .card.wobble{animation:none !important}
+    .result.on, .result{animation-duration:.01s !important}
+    .card{transition-duration:.01s}
+  }
 
   .debug{position:fixed; top:6px; left:6px; font:11px/1.4 ui-monospace,Consolas,monospace; background:rgba(0,0,0,.7); color:#9f9; padding:6px 8px; border-radius:6px; white-space:pre; z-index:9}
   .friend{display:inline-flex; align-items:center; gap:8px; margin-top:16px; padding:9px 18px; border-radius:99px;
@@ -493,6 +499,7 @@ function showQr({ code, deadline, redeemedAt }){
 }
 
 function confetti(){
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const colors = ["#db8790","#bd6875","#f6e3e1","#c8dce0","#e9c46a"];
   for (let i = 0; i < 60; i++){
     const c = document.createElement("i");

@@ -506,6 +506,12 @@
   .subtabs button[hidden]{display:none}
   .subhide{display:none !important}
   @media (max-width:1023px){ .subtabs{top:var(--toph,64px)} }
+  /* 手機、平板：小按鈕的可點範圍補到約 44px（::after 是看不見的外圍） */
+  @media (max-width:1023px){
+    .btn.sm, .rowdel, table.plist .rowdel{position:relative; min-height:38px}
+    .btn.sm::after, .rowdel::after{content:""; position:absolute; inset:-4px}
+    label.f > button.clear{display:inline-flex; align-items:center; min-height:44px; margin:-4px 0 -10px}
+  }
   @media (max-width:600px){ .subtabs{margin-top:12px} .subtabs button{flex:0 0 auto; padding:8px 12px; font-size:13.5px} #setSub button{flex:1 0 auto} }
 
   /* 獎項摘要列：桌機不顯示；手機收合成一行，點開才編輯 */
@@ -650,7 +656,7 @@
     body.bn .bnav:not([hidden]){display:grid; grid-template-columns:repeat(5,1fr); position:fixed; left:0; right:0; bottom:0; z-index:22;
       height:calc(var(--bnh) + env(safe-area-inset-bottom)); padding:4px 4px env(safe-area-inset-bottom);
       background:rgba(255,255,255,.97); backdrop-filter:blur(10px); border-top:1px solid var(--border)}
-    .bnav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; background:none; font:inherit; font-size:11.5px; font-weight:600; color:#8b8e94; cursor:pointer; -webkit-tap-highlight-color:transparent}
+    .bnav button{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; border:0; background:none; font:inherit; font-size:11.5px; font-weight:600; color:#6c6f75; cursor:pointer; -webkit-tap-highlight-color:transparent}
     .bnav svg{width:25px; height:25px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
     .bnav button.on{color:var(--brand)}
     .bnav button.on svg{fill:rgba(180,95,109,.14)}
@@ -704,6 +710,7 @@
     /* 分類標籤：排不下就換行，不左右滑 */
     .subtabs{flex-wrap:wrap; overflow:visible}
     .subtabs button{flex:1 0 auto; padding:8px 10px}
+    #rmSub button{flex:1 1 0; padding:8px 3px; font-size:13px}   /* 5 個分頁排成一排 */
   }
 
   /* =========================================================
@@ -1073,7 +1080,7 @@
 
     <section>
       <h2>每日參加人次</h2>
-      <p class="hint">滑鼠移到（手機點一下）長條上可看當天人次。</p>
+      <p class="hint">點一下長條可看當天人次。</p>
       <div id="dailyChart"></div>
     </section>
 
@@ -1146,7 +1153,7 @@
     </section>
     <section>
       <h2>每天新增好友</h2>
-      <p class="hint">以「好友人數」每天的增加量計算。滑鼠移到（手機點一下）長條上可看當天數字。</p>
+      <p class="hint">以「好友人數」每天的增加量計算。點一下長條可看當天數字。</p>
       <div id="osDaily"></div>
     </section>
     <section>
@@ -1275,13 +1282,11 @@
 
     <div id="rmForm" hidden>
       <nav class="subtabs" id="rmSub" aria-label="選單分類">
-        <button type="button" data-sub="btns">按鈕與連結</button>
+        <button type="button" data-sub="btns">按鈕連結</button>
         <button type="button" data-sub="sch">節慶排程</button>
-        <button type="button" data-sub="p2">第二頁</button>
-        <button type="button" data-sub="won" id="rmSubWon">抽獎客人專屬</button>
-        <button type="button" data-sub="linked">好友看到哪一頁</button>
+        <button type="button" data-sub="p2">其他選單</button>
+        <button type="button" data-sub="linked">好友紀錄</button>
         <button type="button" data-sub="lib">圖片庫</button>
-        <button type="button" data-sub="log">紀錄</button>
       </nav>
       <section data-sub="sch">
         <h2>自動切換</h2>
@@ -1328,7 +1333,7 @@
         </div>
       </section>
 
-      <section id="wnSec" data-sub="won" hidden>
+      <section id="wnSec" data-sub="p2" hidden>
         <h2>抽獎客人的專屬選單</h2>
         <p class="hint">依客人這一期的抽獎狀態，把選單的其中一格換掉，其他格子、節慶換圖、第二頁都和一般選單一樣。每一款節慶圖都要選一張對應的專屬圖（只差那一格）。
           客人抽中、門市兌換、取消兌換、刪除或清空紀錄的當下就換；過期的人每小時自動換回一般選單。</p>
@@ -1382,7 +1387,7 @@
         <p class="hint" id="lkMsg" style="margin:10px 0 0"></p>
         <div id="lkBody"><p class="hint">載入中…</p></div>
       </section>
-      <section data-sub="log">
+      <section data-sub="linked">
         <h2>切換紀錄</h2>
         <ul class="rmlog" id="rmLog"></ul>
         <div class="rmacts stack">
@@ -1512,6 +1517,6 @@
 </div></div>
 
 <div class="tip" id="tip"></div>
-<script src="admin.js?v=d36eb8b8"></script>
+<script src="admin.js?v=674e9f35"></script>
 </body>
 </html>

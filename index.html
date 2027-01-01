@@ -189,7 +189,7 @@ ul{list-style: none;}
 .service-card{position: relative; aspect-ratio: 3/4; min-height: 420px; overflow: hidden; cursor: pointer; background: var(--grey-100); border: 1px solid rgba(255,255,255,0.06);}
 .service-card::before{content: ''; position: absolute; inset: 16px; border: 1px solid rgba(255,255,255,0.12); opacity: 0.8; transition: inset 0.35s var(--transition), opacity 0.35s var(--transition);}
 .service-card:hover::before{inset: 12px; opacity: 1;}
-.plan-recommend-tag{position: absolute; top: -1px; right: -1px; background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 100%); color: var(--black); font-family: var(--sans); font-size: 0.78rem; letter-spacing: 4px; padding: 6px 14px; font-weight: 500; z-index: 5; white-space: nowrap;}
+.plan-recommend-tag{position: absolute; top: -1px; right: -1px; background: var(--gold); color: var(--paper); font-family: var(--sans); font-size: 0.78rem; letter-spacing: 4px; padding: 6px 14px; font-weight: 500; z-index: 5; white-space: nowrap;}
 @media (max-width: 600px){.plan-recommend-tag{font-size: 0.72rem; letter-spacing: 3px; padding: 5px 14px; right: auto; left: 50%; transform: translateX(-50%); top: 0;}}
 .plan-tab{padding:10px 28px; font-size:0.88rem; letter-spacing:2px; font-family:inherit; cursor:pointer; transition:background 0.3s, color 0.3s, border-color 0.3s; background:transparent; color:var(--grey-500); border:1px solid var(--grey-300); border-left:none; outline:none; -webkit-tap-highlight-color:transparent; box-shadow:none; -webkit-appearance:none; appearance:none;}
 .plan-tab:first-child{border-left:1px solid var(--grey-300);}
@@ -218,7 +218,7 @@ ul{list-style: none;}
 .cc-note-n{font-size:0.72rem;}}
 @media (max-width: 380px){.cc-table{font-size:0.7rem;}
 .cc-table th,.cc-table td{padding:9px 3px;}
-.cc-table th:first-child,.cc-table td:first-child{font-size:0.67rem;}}
+.cc-table th:first-child,.cc-table td:first-child{font-size:11px;}}
 @media (max-width: 768px){.contact-item-value a,.contact-inline-link,.testimonial-link,.knowledge-card-toggle,.promo-banner-more,a[href^="tel:"],a[href^="mailto:"],a[href*="page.line.me"],a[href*="instagram.com"],a[href*="threads."]{display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -1267,12 +1267,12 @@ html{scroll-behavior: auto !important;}}
   --canvas-deep: #f3e7e6;
   --ink: #262226;
   --rose: #db8790;
-  --rose-deep: #bd6875;
+  --rose-deep: #a04b5a;
   --rose-soft: #f6e3e1;
   --blue: #c8dce0;
   --blue-deep: #adccd1;
   --sage: #e9f0f0;
-  --muted: #817a79;
+  --muted: #6b6463;
   --paper: #fffdfb;
   --hairline: rgba(38,34,38,.14);
   --lk-gutter: clamp(20px, 5.2vw, 82px);
@@ -1283,14 +1283,14 @@ html{scroll-behavior: auto !important;}}
   /* 舊變數重新對應，讓未改寫的元件自動換成新配色 */
   --black: #262226;
   --white: #fffdfb;
-  --gold: #bd6875;
+  --gold: #a04b5a;
   --gold-light: #db8790;
   --grey-100: #f8efee;
   --grey-200: #eee2e0;
   --grey-300: #e0d2d0;
-  --grey-400: #a79d9c;
-  --grey-500: #8f8786;
-  --grey-600: #7b7373;
+  --grey-400: #766e6d;
+  --grey-500: #706968;
+  --grey-600: #6b6463;
   --grey-700: #5f5859;
   --grey-800: #3a3437;
   --serif: var(--lk-serif);
@@ -1537,13 +1537,13 @@ body.menu-open { overflow: hidden; }
 .lk-footer a:hover { color: #f2acb3; }
 .lk-footer-top { max-width: 1360px; margin: 0 auto; display: grid; grid-template-columns: 1.4fr 1fr 1.2fr .8fr; gap: 40px; padding-bottom: 48px; border-bottom: 1px solid rgba(255,253,251,.14); }
 .lk-footer-mark { display: block; color: var(--paper) !important; font-family: var(--lk-serif); font-size: 26px; letter-spacing: .3em; }
-.lk-footer-brand > span { display: block; margin-top: 8px; font-size: 9px; letter-spacing: .28em; color: rgba(255,253,251,.5); }
+.lk-footer-brand > span { display: block; margin-top: 8px; font-size: 11px; letter-spacing: .28em; color: rgba(255,253,251,.5); }
 .lk-footer-brand p { margin: 26px 0 0; color: rgba(255,253,251,.4); font-size: 11px; line-height: 1.9; }
 .lk-footer-col h3 { margin: 0 0 14px; color: #efb4b7; font-family: var(--lk-sans); font-size: 10px; font-weight: 400; letter-spacing: .22em; }
 .lk-footer-col p { margin: 0; line-height: 2.1; }
-.lk-footer-col small { color: rgba(255,253,251,.42); }
-.lk-footer-links { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 26px; padding: 26px 0; border-bottom: 1px solid rgba(255,253,251,.14); }
-.lk-footer-links a { font-size: 12px; letter-spacing: .12em; }
+.lk-footer-col small { color: rgba(255,253,251,.6); font-size: 11px; }
+.lk-footer-links { max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 0 26px; padding: 14px 0; border-bottom: 1px solid rgba(255,253,251,.14); }
+.lk-footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 9px; margin: 0 -9px; font-size: 12px; letter-spacing: .12em; }
 .lk-footer-bottom { max-width: 1360px; margin: 0 auto; display: flex; justify-content: space-between; gap: 20px; padding-top: 22px; color: rgba(255,253,251,.4); font-size: 10px; letter-spacing: .1em; }
 .lk-footer .footer-version { color: rgba(255,253,251,.3); font-size: 10px; }
 .lk-menu-nav > * { flex-shrink: 0; }
@@ -1920,14 +1920,15 @@ html, body { overflow-x: clip; }
   :root { --lk-gutter: 20px; }
   /* 導覽列 */
   .lk-nav-inner, body.lk-scrolled .lk-nav-inner { height: 68px; grid-template-columns: auto 1fr auto; gap: 8px; }
-  .lk-book-pill { height: 38px; padding: 0 13px; gap: 6px; font-size: 11px; }
+  .lk-book-pill { height: 44px; border: solid transparent; border-width: 3px 0; background-clip: padding-box; padding: 0 13px; gap: 6px; font-size: 11px; }
   .lk-book-pill svg { width: 14px; height: 14px; }
   .lk-book-long { display: none; }
   .lk-book-short { display: inline; }
   .lk-wordmark-main { font-size: 19px; letter-spacing: .2em; padding-left: .2em; }
   .lk-wordmark-sub { font-size: 6px; letter-spacing: .16em; }
-  .lk-icon-btn, .lk-menu-button { width: 38px; height: 38px; }
-  .lk-nav-right { gap: 0; }
+  .lk-icon-btn, .lk-menu-button { width: 44px; height: 44px; }
+  .lk-nav-right { gap: 0; margin-right: -3px; }
+  .lk-wordmark { padding: 13px 0; }
   .lk-menu { padding-top: 88px; clip-path: circle(0 at calc(100% - 39px) 34px); }
   .lk-menu.open { clip-path: circle(150% at calc(100% - 39px) 34px); }
   .lk-menu-link { font-size: 20px; padding: 12px 0; }
@@ -2021,6 +2022,7 @@ html, body { overflow-x: clip; }
 @media (max-width: 640px) {
   .lk-view-all a { display: inline-flex; align-items: center; min-height: 44px; }
   .lk-hero-bottom a { display: none; }
+  .lk-hero-location { margin-left: 56px; }  /* 讓開左下角的客服圓球 */
 }
 
 /* 手機／平板：課程卡片左右滑動
@@ -2167,11 +2169,20 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
 .section-eyebrow, .counter-eyebrow, .summary-eyebrow, .promo-page-eyebrow, .promo-price-list-eyebrow, .lk-kicker { font-size: 11px !important; }
 .lk-quick-link small, .lk-hero-location, .lk-hero-bottom, .lk-honey-head span, .lk-vor-sub, .lk-card-meta span, .lk-footer-bottom, .lk-footer .footer-version, .lk-footer-col h3, .lk-menu-info span, .lk-menu-link small, .lk-product p { font-size: 11px !important; }
 .lk-vor-sub { font-size: 11px !important; }
-.lk-wordmark-sub { font-size: 10px; }
+.lk-wordmark-sub { font-size: 11px; }
+/* 沒有滑鼠的裝置（手機、平板）不顯示「移動游標」 */
+@media (hover: none), (max-width: 640px) { .only-mouse { display: none !important; } }
+.lk-honey-head .only-mouse { display: inline; margin: 0; }
 .lk-seal span { display: none; }
 .lk-seal strong { font-size: 19px; }
 .lk-seal-two strong { font-size: 16px; }
 .lk-hero-script { font-size: 13px; }
+
+.cf-input::placeholder { color: var(--grey-400) !important; opacity: 1; }
+/* 聯絡表單：資料用途說明 */
+.cf-privacy { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; text-align: center; }
+.cf-privacy a { display: inline-block; padding: 10px 2px; margin: -10px 0; color: var(--rose-deep); text-decoration: underline; text-underline-offset: 3px; }
+#page-faq .faq-search { font-size: 16px !important; }  /* 小於 16px 時 iPhone 點進去會自動放大畫面 */
 
 /* 點擊範圍至少 40px */
 .lk-view-all a, .lk-hero-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -2221,7 +2232,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
 /* 小標籤最小 11px */
 .lk-card-badge { font-size: 11px !important; }
 .price-tier { font-size: 11px !important; letter-spacing: .12em !important; }
-.price-amt i { font-size: 11px !important; }
+.price-amt i, .price-amt small { font-size: 11px !important; }
 #page-privacy a[href*="instagram"], #page-privacy a[href*="threads"] { display: inline-flex; align-items: center; min-height: 40px; min-width: 40px; }
 #page-promotions .promo-page-title { margin-top: 0; }
 .price-ladder-disclaimer { font-size: 11px !important; }
@@ -2520,7 +2531,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
       <article class="lk-card reveal delay-1"><a class="lk-card-photo" href="#services" onclick="goToServiceItem('svc-nail');return false;" aria-label="美甲服務，NT$ 800 起，查看課程內容"><span class="lk-card-num">10 / NAIL</span><img src="images/treat-10.webp" alt="美甲服務示意" loading="lazy" width="600" height="800"></a><div class="lk-card-meta"><h3>美甲服務</h3><span>NT$ 800 起</span></div><p class="lk-card-sub">單色美甲設計</p></article>
     </div>
     <div class="lk-honey reveal" id="lkHoney">
-        <div class="lk-honey-head"><h3>找到適合你的照護</h3><span>移動游標探索 · 點選分類查看完整課程</span></div>
+        <div class="lk-honey-head"><h3>找到適合你的照護</h3><span><span class="only-mouse">移動游標探索 · </span>點選分類查看完整課程</span></div>
         <div class="lk-vor" data-h="440" data-sp="205" data-seed="11" data-items="[{&quot;name&quot;: &quot;皮膚管理&quot;, &quot;sub&quot;: &quot;SKIN CARE&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-facial&#x27;)&quot;}, {&quot;name&quot;: &quot;五行罐撥&quot;, &quot;sub&quot;: &quot;BODY RITUAL&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-cupping&#x27;)&quot;}, {&quot;name&quot;: &quot;除毛服務&quot;, &quot;sub&quot;: &quot;WAXING&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-hotwax&#x27;)&quot;}, {&quot;name&quot;: &quot;美甲服務&quot;, &quot;sub&quot;: &quot;NAIL&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-nail&#x27;)&quot;}, {&quot;name&quot;: &quot;CARE CLUB&quot;, &quot;sub&quot;: &quot;MEMBERSHIP&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-membership&#x27;)&quot;}]" data-photos="[&quot;images/thumb/mood-01.webp&quot;, &quot;images/thumb/salon.webp&quot;, &quot;images/thumb/mood-06.webp&quot;, &quot;images/thumb/mood-03.webp&quot;, &quot;images/thumb/mood-11.webp&quot;, &quot;images/thumb/mood-08.webp&quot;, &quot;images/thumb/story_passion.webp&quot;, &quot;images/thumb/mood-12.webp&quot;, &quot;images/thumb/mood-05.webp&quot;, &quot;images/thumb/mood-09.webp&quot;, &quot;images/thumb/mood-02.webp&quot;, &quot;images/thumb/mood-07.webp&quot;, &quot;images/thumb/mood-04.webp&quot;, &quot;images/thumb/mood-10.webp&quot;, &quot;images/thumb/mood-13.webp&quot;]" aria-label="服務分類"></div>
         <noscript><p><a href="#services">查看全部服務</a></p></noscript>
       </div>
@@ -2790,7 +2801,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
 </div>
 
 <div class="page" id="page-services">
-  <section class="services-hero"><div class="section-eyebrow">OUR SERVICES</div><h1 class="as-h1">服務項目</h1><p class="lk-page-lead"><span>從臉部、身體到除毛與美甲，<br>依膚況與需求量身安排每一堂課程。</span></p><p class="qiji-disclaimer" style="font-size:0.78rem;color:var(--grey-700);line-height:1.7;margin:14px auto 0;">本工作室所有課程皆屬一般美容保養與舒壓放鬆，不涉及醫療行為，亦不具醫療效能。</p></section><section class="lk-vor-section"><div class="lk-vor-head"><span class="lk-kicker">TREATMENT MAP</span><h3>課程地圖</h3><p>移動游標探索，點選格子直接看課程內容與加購選項。</p></div><div class="lk-vor" data-h="580" data-sp="200" data-seed="23" data-items="[{&quot;name&quot;: &quot;臉部撥筋&quot;, &quot;sub&quot;: &quot;NT$ 1,200&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-facial&#x27;)&quot;}, {&quot;name&quot;: &quot;雪藻喚膚&quot;, &quot;sub&quot;: &quot;NT$ 2,300 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-snow&#x27;)&quot;}, {&quot;name&quot;: &quot;肌泌藻針&quot;, &quot;sub&quot;: &quot;NT$ 2,680 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-algae&#x27;)&quot;}, {&quot;name&quot;: &quot;無痛藻針&quot;, &quot;sub&quot;: &quot;NT$ 2,000 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-painless&#x27;)&quot;}, {&quot;name&quot;: &quot;微雕蘊膚&quot;, &quot;sub&quot;: &quot;NT$ 3,500 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-micro&#x27;)&quot;}, {&quot;name&quot;: &quot;背部護理&quot;, &quot;sub&quot;: &quot;NT$ 4,000&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-back&#x27;)&quot;}, {&quot;name&quot;: &quot;五行罐撥&quot;, &quot;sub&quot;: &quot;NT$ 1,500 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-cupping&#x27;)&quot;}, {&quot;name&quot;: &quot;熱蠟除毛&quot;, &quot;sub&quot;: &quot;依部位報價&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-hotwax&#x27;)&quot;}, {&quot;name&quot;: &quot;溫和除毛&quot;, &quot;sub&quot;: &quot;依部位報價&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-icewax&#x27;)&quot;}, {&quot;name&quot;: &quot;美甲服務&quot;, &quot;sub&quot;: &quot;NT$ 800 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-nail&#x27;)&quot;}, {&quot;name&quot;: &quot;CARE CLUB&quot;, &quot;sub&quot;: &quot;儲值入會&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-membership&#x27;)&quot;}]" data-photos="[&quot;images/thumb/mood-14.webp&quot;, &quot;images/thumb/mood-19.webp&quot;, &quot;images/thumb/mood-27.webp&quot;, &quot;images/thumb/mood-16.webp&quot;, &quot;images/thumb/mood-24.webp&quot;, &quot;images/thumb/mood-15.webp&quot;, &quot;images/thumb/mood-20.webp&quot;, &quot;images/thumb/mood-30.webp&quot;, &quot;images/thumb/mood-17.webp&quot;, &quot;images/thumb/mood-26.webp&quot;, &quot;images/thumb/mood-21.webp&quot;, &quot;images/thumb/mood-28.webp&quot;, &quot;images/thumb/mood-18.webp&quot;, &quot;images/thumb/mood-22.webp&quot;, &quot;images/thumb/mood-31.webp&quot;, &quot;images/thumb/mood-25.webp&quot;, &quot;images/thumb/mood-29.webp&quot;, &quot;images/thumb/mood-23.webp&quot;, &quot;images/thumb/mood-32.webp&quot;, &quot;images/thumb/story_transform.webp&quot;, &quot;images/thumb/hero-fabric.webp&quot;]" aria-label="課程地圖"></div></section>
+  <section class="services-hero"><div class="section-eyebrow">OUR SERVICES</div><h1 class="as-h1">服務項目</h1><p class="lk-page-lead"><span>從臉部、身體到除毛與美甲，<br>依膚況與需求量身安排每一堂課程。</span></p><p class="qiji-disclaimer" style="font-size:0.78rem;color:var(--grey-700);line-height:1.7;margin:14px auto 0;">本工作室所有課程皆屬一般美容保養與舒壓放鬆，不涉及醫療行為，亦不具醫療效能。</p></section><section class="lk-vor-section"><div class="lk-vor-head"><span class="lk-kicker">TREATMENT MAP</span><h3>課程地圖</h3><p><span class="only-mouse">移動游標探索，</span>點選格子直接看課程內容與加購選項。</p></div><div class="lk-vor" data-h="580" data-sp="200" data-seed="23" data-items="[{&quot;name&quot;: &quot;臉部撥筋&quot;, &quot;sub&quot;: &quot;NT$ 1,200&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-facial&#x27;)&quot;}, {&quot;name&quot;: &quot;雪藻喚膚&quot;, &quot;sub&quot;: &quot;NT$ 2,300 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-snow&#x27;)&quot;}, {&quot;name&quot;: &quot;肌泌藻針&quot;, &quot;sub&quot;: &quot;NT$ 2,680 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-algae&#x27;)&quot;}, {&quot;name&quot;: &quot;無痛藻針&quot;, &quot;sub&quot;: &quot;NT$ 2,000 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-painless&#x27;)&quot;}, {&quot;name&quot;: &quot;微雕蘊膚&quot;, &quot;sub&quot;: &quot;NT$ 3,500 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-micro&#x27;)&quot;}, {&quot;name&quot;: &quot;背部護理&quot;, &quot;sub&quot;: &quot;NT$ 4,000&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-back&#x27;)&quot;}, {&quot;name&quot;: &quot;五行罐撥&quot;, &quot;sub&quot;: &quot;NT$ 1,500 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-cupping&#x27;)&quot;}, {&quot;name&quot;: &quot;熱蠟除毛&quot;, &quot;sub&quot;: &quot;依部位報價&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-hotwax&#x27;)&quot;}, {&quot;name&quot;: &quot;溫和除毛&quot;, &quot;sub&quot;: &quot;依部位報價&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-icewax&#x27;)&quot;}, {&quot;name&quot;: &quot;美甲服務&quot;, &quot;sub&quot;: &quot;NT$ 800 起&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-nail&#x27;)&quot;}, {&quot;name&quot;: &quot;CARE CLUB&quot;, &quot;sub&quot;: &quot;儲值入會&quot;, &quot;go&quot;: &quot;goToServiceItem(&#x27;svc-membership&#x27;)&quot;}]" data-photos="[&quot;images/thumb/mood-14.webp&quot;, &quot;images/thumb/mood-19.webp&quot;, &quot;images/thumb/mood-27.webp&quot;, &quot;images/thumb/mood-16.webp&quot;, &quot;images/thumb/mood-24.webp&quot;, &quot;images/thumb/mood-15.webp&quot;, &quot;images/thumb/mood-20.webp&quot;, &quot;images/thumb/mood-30.webp&quot;, &quot;images/thumb/mood-17.webp&quot;, &quot;images/thumb/mood-26.webp&quot;, &quot;images/thumb/mood-21.webp&quot;, &quot;images/thumb/mood-28.webp&quot;, &quot;images/thumb/mood-18.webp&quot;, &quot;images/thumb/mood-22.webp&quot;, &quot;images/thumb/mood-31.webp&quot;, &quot;images/thumb/mood-25.webp&quot;, &quot;images/thumb/mood-29.webp&quot;, &quot;images/thumb/mood-23.webp&quot;, &quot;images/thumb/mood-32.webp&quot;, &quot;images/thumb/story_transform.webp&quot;, &quot;images/thumb/hero-fabric.webp&quot;]" aria-label="課程地圖"></div></section>
   <div class="products-filter reveal-fade" id="svcFilter">
     <div class="products-tabs">
       <span class="products-tab active" onclick="filterServices('all',this)">全部服務</span>
@@ -3820,7 +3831,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
           </div>
           <div class="cf-time-hint">營業時間：<span class="nb">週一至週五 10:00–22:00</span> ｜ <span class="nb">週六、週日 10:00–18:00</span><br>請留下您方便的日期/時段，我們會盡快回覆確認可預約時間。</div>
           <div class="cf-field">
-            <input class="cf-input" type="text" name="preferred_time" id="cfTime" placeholder="例如：4/20 下午 2 點、週六上午、平日晚上 7 點..." required>
+            <input class="cf-input" type="text" name="preferred_time" id="cfTime" aria-label="方便預約的時間" placeholder="例如：4/20 下午 2 點、週六上午、平日晚上 7 點..." required>
           </div>
           <div class="cf-nav">
             <button type="button" class="cf-btn" onclick="cfGoStep(1)">← 上一步</button>
@@ -3831,18 +3842,19 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
           <h3 style="text-align:center;font-size:1rem;font-weight:400;letter-spacing:4px;color:var(--grey-800);margin-bottom:24px;">最後留下您的聯絡方式</h3>
           <div class="cf-row">
             <div class="cf-field">
-              <label class="cf-label">姓名 <span style="color:var(--gold);">*</span></label>
-              <input class="cf-input" type="text" name="name" required placeholder="請輸入姓名">
+              <label class="cf-label" for="cfName">姓名 <span style="color:var(--gold);">*</span></label>
+              <input class="cf-input" type="text" id="cfName" name="name" autocomplete="name" required placeholder="請輸入姓名">
             </div>
             <div class="cf-field">
-              <label class="cf-label">電話 / LINE ID <span style="color:var(--gold);">*</span></label>
-              <input class="cf-input" type="text" name="contact" required placeholder="方便聯繫的方式">
+              <label class="cf-label" for="cfContact">電話 / LINE ID <span style="color:var(--gold);">*</span></label>
+              <input class="cf-input" type="text" id="cfContact" name="contact" required placeholder="方便聯繫的方式">
             </div>
           </div>
           <div class="cf-field">
-            <label class="cf-label">想補充說明（可不填）</label>
-            <textarea class="cf-input cf-textarea" name="message" placeholder="例如：膚況困擾、特殊需求..." rows="4"></textarea>
+            <label class="cf-label" for="cfMsg">想補充說明（可不填）</label>
+            <textarea class="cf-input cf-textarea" id="cfMsg" name="message" placeholder="例如：膚況困擾、特殊需求..." rows="4"></textarea>
           </div>
+          <p class="cf-privacy">您填的資料只用來回覆諮詢與安排預約，詳見<a href="#privacy" onclick="goTo('privacy');return false;">隱私權政策</a>。</p>
           <div class="cf-nav">
             <button type="button" class="cf-btn" onclick="cfGoStep(2)">← 上一步</button>
             <button type="submit" class="cf-btn primary" id="cfSubmitBtn">送出諮詢</button>
@@ -4337,7 +4349,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
   <section class="faq-hero"><div class="section-eyebrow">FAQ</div><h1 class="as-h1">常見問題</h1><p class="lk-page-lead"><span>預約、課程與付款，<br>常被問到的問題都整理在這裡。</span></p></section>
   <div class="faq-search-wrap">
     <svg class="faq-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    <input type="text" class="faq-search" id="faqSearch" placeholder="搜尋問題，例如：藻針、預約、會員..." oninput="filterFaq()">
+    <input type="text" class="faq-search" id="faqSearch" aria-label="搜尋常見問題" placeholder="搜尋問題，例如：藻針、預約、會員..." oninput="filterFaq()">
   </div>
   <div style="max-width:800px;margin:0 auto;">
     <div class="faq-category-tabs" id="faqTabs">
@@ -4781,7 +4793,7 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
 .sl-sync.is-stale i { background: #d9a35b; box-shadow: 0 0 0 4px rgba(217,163,91,.2); }
 
 .sl-next { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 22px clamp(20px, 3vw, 32px); margin-bottom: 20px; border-radius: 24px; background: var(--ink); color: var(--paper); }
-.sl-next small { display: block; margin-bottom: 7px; color: #efb4b7; font-size: 10px; letter-spacing: .24em; }
+.sl-next small { display: block; margin-bottom: 7px; color: #efb4b7; font-size: 11px; letter-spacing: .24em; }
 .sl-next strong { font-family: var(--lk-serif); font-weight: 400; font-size: clamp(21px, 2.6vw, 30px); letter-spacing: .06em; }
 .sl-next button { flex: 0 0 auto; min-height: 44px; padding: 0 22px; border: 1px solid rgba(255,253,251,.45); border-radius: 99px; background: transparent; color: var(--paper); font: inherit; font-size: 12px; letter-spacing: .14em; cursor: pointer; transition: background .25s, color .25s; }
 .sl-next button:hover, .sl-next button:focus-visible { background: var(--paper); color: var(--ink); }
@@ -4856,6 +4868,8 @@ body[data-page]:not([data-page="home"]):not([data-page="about"]) .ig-gallery { d
   .sl-legend { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sl-day, .sl-chip, .sl-skel { transition: none; animation: none; } }
+/* 手機的「可預約時段」頁已有 LINE 預約列，收起客服圓球，避免蓋住月曆（聊天視窗開著時不受影響） */
+@media (max-width: 860px) { body[data-page="slots"] { --qiji-fab-display: none; } }
 </style>
 
   <section class="sl-wrap" aria-labelledby="slTitle">
@@ -7454,7 +7468,7 @@ function filterProductsByTag(tag, btn) {
   var STYLE = [['left','16px'],['right','auto'],
     ['bottom','calc(28px + env(safe-area-inset-bottom,0px))'],
     ['width','48px'],['height','48px'],['background','#231F20'],
-    ['border','none'],['box-shadow','none']];
+    ['border','none'],['box-shadow','none'],['display','var(--qiji-fab-display, flex)']];
   function apply() {
     var host = document.getElementById('qiji-chat-widget-host');
     if (!host || !host.shadowRoot) return;

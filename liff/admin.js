@@ -1506,8 +1506,6 @@ function wnMsg(text, cls){ $("wnMsg").textContent = text || ""; $("wnMsg").class
 async function wnLoad(){
   const a = rm.account;
   $("wnSec").hidden = !(a && a.settings);
-  $("rmSubWon").hidden = $("wnSec").hidden;
-  if ($("wnSec").hidden && subShow.rmSub && subShow.rmSub.cur === "won") subShow.rmSub("btns");
   if ($("wnSec").hidden) return;
   const r = await api("GET", `/richmenu/${a.key}/won?t=${Date.now()}`).catch(() => null);
   if (!r || !r.ok){ $("wnStatus").replaceChildren(el("p", { class:"hint err", text:"讀取失敗：" + ((r && r.errors) || ["連線失敗"]).join("、") })); return; }
